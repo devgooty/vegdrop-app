@@ -116,7 +116,11 @@ function int(name, fallback) {
 
 // ---------------------------------------------------------------------------
 
-const mongoUri = isProduction
+// No localhost fallback on a deployed host. Keyed on isProduction, a Railway
+// service with NODE_ENV unset got the default below, which made the fatal check
+// that follows pass on a non-empty string and turned "MONGODB_URI is required"
+// into a connection error against a database that cannot exist there.
+const mongoUri = requireRealServices
   ? process.env.MONGODB_URI
   : optional('MONGODB_URI', 'mongodb://127.0.0.1:27017/vegdrop');
 
@@ -124,7 +128,12 @@ if (requireRealServices && !mongoUri) {
   fatal.push('MONGODB_URI is required on a deployed host but is not set.');
 }
 
-const corsOrigins = list('CORS_ALLOWED_ORIGINS', isProduction ? [] : ['http://localhost:3000', 'http://127.0.0.1:3000']);
+// Same shape as mongoUri: a localhost default on a deployed host made the
+// length check below pass and the required-setting failure silent.
+const corsOrigins = list(
+  'CORS_ALLOWED_ORIGINS',
+  requireRealServices ? [] : ['http://localhost:3000', 'http://127.0.0.1:3000']
+);
 if (requireRealServices && corsOrigins.length === 0) {
   fatal.push('CORS_ALLOWED_ORIGINS is required on a deployed host (comma-separated absolute origins).');
 }
@@ -562,7 +571,11 @@ const config = Object.freeze({
   scheduledOrdersLocked,
 
   port: int('PORT', 5000),
-  trustProxy: optional('TRUST_PROXY', isProduction ? '1' : ''),
+  // Every deployed host here sits behind one proxy. Keyed on isProduction, a
+  // host with NODE_ENV unset did not trust it, so req.ip was the proxy's address
+  // for every caller: each per-IP and per-caller rate limiter became one bucket
+  // shared by the whole user base, and one noisy client throttled everyone.
+  trustProxy: optional('TRUST_PROXY', requireRealServices ? '1' : ''),
 
   mongoUri,
 
@@ -1002,7 +1015,10 @@ const config = Object.freeze({
 
   cookies: Object.freeze({
     refreshName: 'vb_rt',
-    secure: isProduction,
+    // The refresh cookie holds the session. Keyed on isProduction, a deployed
+    // host with NODE_ENV unset issued it without Secure, so a browser would send
+    // it over plain http. requireRealServices is the guard for "deployed".
+    secure: requireRealServices,
     sameSite: 'strict',
     path: '/api/auth',
   }),
