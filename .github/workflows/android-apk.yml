@@ -35,6 +35,9 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    # contents: write is for the release step at the end and nothing else.
+    permissions:
+      contents: write
 
     steps:
       - uses: actions/checkout@v7
@@ -97,3 +100,32 @@ jobs:
           path: android/app/build/outputs/apk/delivery/debug/app-delivery-debug.apk
           if-no-files-found: error
           retention-days: 30
+
+      # The same three APKs on one fixed release, `android-test`, so a phone can
+      # install them from a plain link. An Actions artifact needs a signed-in
+      # GitHub account and arrives as a zip, which is a lot to ask of someone
+      # testing on a phone. Each build replaces the files (--clobber), so the
+      # link always serves the newest build and old binaries do not pile up.
+      #
+      # The repository is public, so this release is too: anyone with the link
+      # can install these. That is acceptable only because a debug APK holds
+      # nothing secret: it is a shell that loads the public website, and every
+      # session is still issued by the server. Do not attach a release-signed
+      # build here.
+      - name: Publish to the android-test release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          dir=android/app/build/outputs/apk
+          cp $dir/customer/debug/app-customer-debug.apk VegDrop.apk
+          cp $dir/shopkeeper/debug/app-shopkeeper-debug.apk VegDrop-Shop.apk
+          cp $dir/delivery/debug/app-delivery-debug.apk VegDrop-Rider.apk
+          notes="Test builds (debug-signed), from ${GITHUB_SHA::7} on ${GITHUB_REF_NAME}. Tap a file to install. Not for the Play Store."
+          if gh release view android-test >/dev/null 2>&1; then
+            gh release edit android-test --notes "$notes" --prerelease
+          else
+            gh release create android-test --target "$GITHUB_SHA" --prerelease \
+              --title "VegDrop test APKs" --notes "$notes"
+          fi
+          gh release upload android-test VegDrop.apk VegDrop-Shop.apk VegDrop-Rider.apk --clobber
