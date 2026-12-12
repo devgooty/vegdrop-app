@@ -1,3 +1,4 @@
+import RatingBadge from './RatingBadge';
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { Store, ChevronRight, Check } from 'lucide-react';
 import { fetchNearbyShops, fetchShopsForBasket } from '../services/shops';
@@ -178,6 +179,7 @@ export default function NearbyShops({ coords, selectedShop, onSelectShop, basket
                       <span className="text-[15px] font-bold text-gray-900 truncate">
                         {shop.name}
                       </span>
+                      <RatingBadge rating={shop.rating} className="shrink-0" />
                       {isBest && (
                         <span className="shrink-0 text-[10.5px] font-black uppercase tracking-wider text-amber-700 bg-amber-50 border border-amber-200 rounded-md px-1.5 py-0.5">
                           {t('shops.bestMatch')}

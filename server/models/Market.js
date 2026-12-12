@@ -112,6 +112,12 @@ const marketSchema = new mongoose.Schema(
 
     /** Owner-set trading hours switch. A closed market is never offered an order. */
     isOpen: { type: Boolean, default: true, index: true },
+
+    /** Customer stars after delivery, summed (see services/reviews.js). */
+    rating: {
+      sum: { type: Number, default: 0, min: 0 },
+      count: { type: Number, default: 0, min: 0 },
+    },
     isActive: { type: Boolean, default: true, index: true },
 
     /** Contact for the market office, shown to riders who cannot find a stall. */

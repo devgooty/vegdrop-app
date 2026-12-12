@@ -1,3 +1,4 @@
+import RatingBadge from './RatingBadge';
 import React, { useState, useEffect, useCallback, lazy, Suspense } from 'react';
 import {
   Truck, CheckCircle2, MapPin, Phone, PackageCheck, Bell,
@@ -891,6 +892,8 @@ function ProfileTab({ user, deliveredTotal, onLogout }) {
         <div className="inline-flex bg-[#1B4D3E]/10 text-[#1B4D3E] px-4 py-1.5 rounded-full font-bold text-sm">
           {deliveredTotal} {deliveredTotal === 1 ? 'delivery' : 'deliveries'} completed
         </div>
+        {/* Customers' stars, from the session (User.toPublicJSON). Hidden until someone rates. */}
+        <div className="mt-2"><RatingBadge rating={user?.rating} className="text-sm" /></div>
       </div>
 
       <LanguagePicker />

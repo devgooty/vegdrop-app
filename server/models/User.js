@@ -172,6 +172,12 @@ const userSchema = new mongoose.Schema(
        * claims — an app killed by the OS never gets to say goodbye.
        */
       lastLocationAt: { type: Date, default: null },
+
+      /** Customer stars after delivery, summed (see services/reviews.js). */
+      rating: {
+        sum: { type: Number, default: 0, min: 0 },
+        count: { type: Number, default: 0, min: 0 },
+      },
     },
 
     /**
@@ -204,6 +210,12 @@ const userSchema = new mongoose.Schema(
 
       /** Shutter switch. A closed shop is listed as closed, not hidden. */
       isOpen: { type: Boolean, default: true },
+
+      /** Customer stars after delivery, summed (see services/reviews.js). */
+      rating: {
+        sum: { type: Number, default: 0, min: 0 },
+        count: { type: Number, default: 0, min: 0 },
+      },
     },
 
     /**
@@ -337,6 +349,12 @@ userSchema.virtual('id').get(function getId() {
  * Shape sent to clients. Explicit allowlist rather than deletion of known-bad
  * fields, so a future schema addition cannot leak by default.
  */
+/** Same shape as services/reviews.js `summary`, inlined to avoid a model → service import. */
+function ratingSummary(rating) {
+  const count = rating?.count || 0;
+  return { average: count > 0 ? Math.round((rating.sum / count) * 10) / 10 : null, count };
+}
+
 userSchema.methods.toPublicJSON = function toPublicJSON() {
   return {
     id: this._id.toHexString(),
@@ -363,6 +381,13 @@ userSchema.methods.toPublicJSON = function toPublicJSON() {
     // Duty status only — never the position. A rider's live coordinates are
     // dispatch input, not something to hand back out on a profile read.
     dutyStatus: this.role === 'delivery' ? this.rider?.dutyStatus || 'offline' : undefined,
+    /** Their own stars, for their own profile screen; undefined for other roles. */
+    rating:
+      this.role === 'delivery'
+        ? ratingSummary(this.rider?.rating)
+        : this.role === 'shopkeeper'
+          ? ratingSummary(this.shop?.rating)
+          : undefined,
     /**
      * Whether this rider may work yet, and why not.
      *

@@ -183,6 +183,19 @@ const orderSchema = new mongoose.Schema(
      * Bytes on Cloudinary; optional. Customers may view the URL; only the
      * delivery role may write it.
      */
+    /**
+     * The customer's stars once the order is delivered. Written once, by the
+     * customer, through services/reviews.js; `at: null` is "not reviewed yet".
+     * `seller` is the shop, or the market for a market order; `rider` is null
+     * when there was nobody to rate.
+     */
+    review: {
+      seller: { type: Number, min: 1, max: 5, default: null },
+      rider: { type: Number, min: 1, max: 5, default: null },
+      comment: { type: String, default: '', trim: true, maxlength: 500 },
+      at: { type: Date, default: null },
+    },
+
     deliveryProof: {
       url: { type: String, default: null, maxlength: 2000 },
       publicId: { type: String, default: null, maxlength: 500 },

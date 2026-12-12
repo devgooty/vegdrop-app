@@ -1,6 +1,7 @@
 'use strict';
 
 const express = require('express');
+const reviews = require('../services/reviews');
 const mongoose = require('mongoose');
 const config = require('../config/env');
 const Market = require('../models/Market');
@@ -202,6 +203,7 @@ router.get(
           address: 1,
           isOpen: 1,
           serviceRadiusMeters: 1,
+          rating: 1,
           distanceMeters: { $round: ['$distanceMeters', 0] },
           // A market further away than it is willing to deliver is shown, but
           // flagged, rather than hidden — "too far to deliver" is more useful to
@@ -228,6 +230,7 @@ router.get(
         distanceMeters: m.distanceMeters,
         deliverable: m.deliverable,
         openStalls: byMarket.get(String(m._id)) || 0,
+        rating: reviews.summary(m.rating),
       })),
     });
   }

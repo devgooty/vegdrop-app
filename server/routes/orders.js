@@ -24,6 +24,7 @@ const { mayTakeWork } = require('../services/riderApproval');
 const { CANCELLABLE_BY_CUSTOMER, CANCELLABLE_BY_STAFF, transitionTo } = require('../utils/orderStatus');
 const { requirePhotoDataUri } = require('../services/imagePayload');
 const media = require('../services/cloudinary');
+const reviews = require('../services/reviews');
 
 const router = express.Router();
 const photoBody = express.json({ limit: '1mb' });
@@ -582,6 +583,37 @@ router.post(
     }
 
     return res.json({ data: result.order.toJSON() });
+  }
+);
+
+/**
+ * Rate a delivered order: the seller, and the rider who brought it.
+ * Once only — see services/reviews.js.
+ */
+router.post(
+  '/:id/review',
+  requireAuth,
+  requireRole('customer', 'developer'),
+  validate({
+    params: z.object({ id: fields.objectId }).strict(),
+    body: z
+      .object({
+        seller: z.number().int().min(1).max(5),
+        rider: z.number().int().min(1).max(5).optional(),
+        comment: z.string().trim().max(500).optional(),
+      })
+      .strict(),
+  }),
+  async (req, res) => {
+    const { seller, rider, comment } = req.valid.body;
+    const order = await reviews.submitReview({
+      orderId: req.valid.params.id,
+      customerId: req.user._id,
+      seller,
+      rider,
+      comment: comment || '',
+    });
+    return res.status(201).json({ data: order.toJSON() });
   }
 );
 

@@ -1,3 +1,4 @@
+import RatingBadge from './RatingBadge';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Store, MapPin, ChevronRight, RefreshCw, AlertTriangle, Check } from 'lucide-react';
 import { useLanguage } from '../i18n/LanguageContext';
@@ -176,8 +177,9 @@ export default function MarketPicker({ selectedMarket, onSelectMarket }) {
                   className="w-full px-4 py-3 flex items-center gap-3 text-left active:bg-gray-50 disabled:opacity-50"
                 >
                   <span className="flex-1 min-w-0">
-                    <span className="block text-[15px] font-bold text-gray-900 truncate">
-                      {market.name}
+                    <span className="flex items-center gap-1.5 min-w-0">
+                      <span className="text-[15px] font-bold text-gray-900 truncate">{market.name}</span>
+                      <RatingBadge rating={market.rating} className="shrink-0" />
                     </span>
                     <span className="block text-[13px] text-gray-500 truncate">
                       {t(

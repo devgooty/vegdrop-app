@@ -1,6 +1,7 @@
 'use strict';
 
 const express = require('express');
+const reviews = require('../services/reviews');
 const User = require('../models/User');
 const Product = require('../models/Product');
 const Stall = require('../models/Stall');
@@ -125,6 +126,7 @@ router.get(
           'shop.name': 1,
           'shop.address': 1,
           'shop.serviceRadiusMeters': 1,
+          'shop.rating': 1,
           distanceMeters: { $round: ['$distanceMeters', 0] },
           // Shown but flagged rather than hidden, exactly as markets are: "too
           // far to deliver" answers the question, a silent omission raises it.
@@ -144,6 +146,7 @@ router.get(
         isOpen: true,
         distanceMeters: s.distanceMeters,
         deliverable: s.deliverable,
+        rating: reviews.summary(s.shop.rating),
       })),
     });
   }
@@ -250,6 +253,7 @@ router.post(
           'shop.name': 1,
           'shop.address': 1,
           'shop.serviceRadiusMeters': 1,
+          'shop.rating': 1,
           distanceMeters: { $round: ['$distanceMeters', 0] },
           deliverable: { $lte: ['$distanceMeters', '$shop.serviceRadiusMeters'] },
         },
@@ -328,6 +332,7 @@ router.post(
         isOpen: true,
         distanceMeters: s.distanceMeters,
         deliverable: s.deliverable,
+        rating: reviews.summary(s.shop.rating),
         covered: lines.length,
         total,
         canFillBasket: lines.length === total,

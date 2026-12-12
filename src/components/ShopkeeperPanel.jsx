@@ -1,3 +1,4 @@
+import RatingBadge from './RatingBadge';
 import React, { useState, useEffect, lazy, Suspense } from 'react';
 import {
   Store, Package, ShoppingBag, CheckCircle2, Clock, Truck,
@@ -1454,7 +1455,9 @@ export default function ShopkeeperPanel({ user, orders, shopProfile = null, prod
         </div>
         <h2 className="text-2xl font-black text-gray-900">{profileData.shopName}</h2>
         <p className="text-emerald-700 font-bold mb-1 text-sm">Shop No: {profileData.shopNo || 'Not Set'}</p>
-        <p className="text-xs text-gray-400 mb-4 font-mono">{profileData.phone}</p>
+        <p className="text-xs text-gray-400 mb-2 font-mono">{profileData.phone}</p>
+        {/* Customers' stars from delivered orders (User.toPublicJSON). Hidden until someone rates. */}
+        <div className="mb-3"><RatingBadge rating={user?.rating} className="text-sm" /></div>
         {/* "Super Seller 🏆" stood here for every account unconditionally —
             there is no seller tier or rating in this system, so the badge
             awarded nothing and meant nothing. Delivered count is the standing

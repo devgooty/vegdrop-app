@@ -141,6 +141,9 @@ export function toUiOrder(order) {
     deliveryFee: (order.deliveryFeePaise ?? 0) / 100,
     timestamp: order.createdAt ? new Date(order.createdAt).getTime() : Date.now(),
     time: formatRelativeTime(order.createdAt),
+    review: order.review?.at
+      ? { seller: order.review.seller, rider: order.review.rider, comment: order.review.comment || '' }
+      : null,
     items: (order.items || []).map((item) => ({
       id: item.product,
       name: item.name,
@@ -262,6 +265,12 @@ export async function createOrder({ items, address, paymentMethod, marketId, sho
  *
  * @throws {ApiRequestError} 409 ORDER_LOCKED
  */
+/** Stars for a delivered order. Once only: a second call is 409 ALREADY_REVIEWED. */
+export async function submitOrderReview(orderId, body) {
+  const result = await api.post(`/orders/${orderId}/review`, body);
+  return toUiOrder(result.data);
+}
+
 export async function cancelOrder(orderId) {
   const result = await api.patch(`/orders/${orderId}/status`, { status: 'Cancelled' });
   return toUiOrder(result.data);

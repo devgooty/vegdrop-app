@@ -8,6 +8,7 @@ import { dateLocale } from '../i18n/catalog';
 import { fetchDeliveryCode, reissueDeliveryCode } from '../services/orders';
 import HandoverCodeCard from './HandoverCodeCard';
 import OrderBill from './OrderBill';
+import OrderReview from './OrderReview';
 
 /**
  * Plain-language labels for the market fulfillment stages.
@@ -588,6 +589,8 @@ export default function CustomerOrders({
                       />
                     </div>
                   )}
+
+                  {order.status === 'Delivered' && order.serverId && <OrderReview order={order} />}
 
                   {order.items?.length > 0 && (
                     <button
