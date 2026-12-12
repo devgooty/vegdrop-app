@@ -447,15 +447,28 @@ export async function fetchDeliverySlots() {
   return result.data;
 }
 
-/** "Today, 7–9 AM" style label for a booked window, in the shopper's locale. */
-export function formatSlot(slot, { today = 'Today', tomorrow = 'Tomorrow', locale } = {}) {
+/**
+ * "Today, 7–9 AM" style label for a booked window, ALWAYS in market time (IST).
+ *
+ * Windows are defined in IST on the server (utils/marketDay.js). Formatting in
+ * the phone's own zone showed a phone set to UTC "1:30 AM" for the 7am window,
+ * and decided "today" and "tomorrow" by the phone's midnight, not the market's.
+ */
+const MARKET_TZ = 'Asia/Kolkata';
+const MARKET_OFFSET_MS = 330 * 60 * 1000;
+const marketDayIndex = (date) => Math.floor((date.getTime() + MARKET_OFFSET_MS) / 86400000);
+
+export function formatSlot(slot, { today = 'Today', tomorrow = 'Tomorrow', locale, now = new Date() } = {}) {
   if (!slot?.start) return '';
   const start = new Date(slot.start);
   const end = new Date(slot.end);
-  const time = (d) => d.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' });
-  const startDay = new Date(start); startDay.setHours(0, 0, 0, 0);
-  const now = new Date(); now.setHours(0, 0, 0, 0);
-  const days = Math.round((startDay - now) / 86400000);
-  const day = days === 0 ? today : days === 1 ? tomorrow : start.toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short' });
+  const time = (d) => d.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit', timeZone: MARKET_TZ });
+  const days = marketDayIndex(start) - marketDayIndex(now);
+  const day =
+    days === 0
+      ? today
+      : days === 1
+        ? tomorrow
+        : start.toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short', timeZone: MARKET_TZ });
   return `${day}, ${time(start)}–${time(end)}`;
 }
