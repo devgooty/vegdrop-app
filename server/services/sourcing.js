@@ -9,6 +9,7 @@ const MarketPrice = require('../models/MarketPrice');
 const Stall = require('../models/Stall');
 const StallInventory = require('../models/StallInventory');
 const wallet = require('./wallet');
+const coupons = require('./coupons');
 const { transitionTo } = require('../utils/orderStatus');
 
 /**
@@ -1100,6 +1101,13 @@ async function hopToMarket(order, market, priced) {
  * concurrent wallet write into a dead sweeper tick.
  */
 async function refundToWallet(order) {
+  // Every cancellation funnels through here, so this is where a coupon use is
+  // handed back. Idempotent on the order (couponReleasedAt), and before the
+  // payment check because a COD order's coupon needs returning too.
+  await coupons.release(order).catch((err) =>
+    console.warn(`[coupons] release failed for ${order.orderNumber}: ${err.message}`)
+  );
+
   if (order.paymentMethod !== 'wallet' || order.paymentStatus !== 'paid') {
     return { refunded: false };
   }

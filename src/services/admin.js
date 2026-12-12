@@ -32,3 +32,22 @@ export async function saveMarketSharePolicy(id, body) {
 export async function clearMarketSharePolicy(id) {
   return api.delete(`/admin/markets/${id}/share-policy`);
 }
+
+// --- Coupons ------------------------------------------------------------------
+// Rupees on the wire, like every money field the client sends. `value` is a
+// whole percent for a percent coupon and rupees for a flat one.
+
+export async function fetchCoupons() {
+  const result = await api.get('/admin/coupons');
+  return result.data;
+}
+
+export async function createCoupon(body) {
+  const result = await api.post('/admin/coupons', body);
+  return result.data;
+}
+
+export async function updateCoupon(id, body) {
+  const result = await api.patch(`/admin/coupons/${id}`, body);
+  return result.data;
+}

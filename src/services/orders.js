@@ -143,6 +143,8 @@ export function toUiOrder(order) {
     totalAmount: (order.totalAmountPaise ?? 0) / 100,
     subtotal: (order.subtotalPaise ?? 0) / 100,
     deliveryFee: (order.deliveryFeePaise ?? 0) / 100,
+    discount: (order.discountPaise ?? 0) / 100,
+    couponCode: order.couponCode || null,
     timestamp: order.createdAt ? new Date(order.createdAt).getTime() : Date.now(),
     time: formatRelativeTime(order.createdAt),
     review: order.review?.at
@@ -240,8 +242,10 @@ export function sameOrdersOrPrevious(previous, next) {
  *   409 MARKET_CANNOT_FILL, 400 MARKET_UNAVAILABLE, 400 SHOP_UNAVAILABLE,
  *   409 SHOP_JOINED_MARKET, 400 MIXED_SELLERS
  */
-export async function createOrder({ items, address, paymentMethod, marketId, shopId, lat, lng }) {
+export async function createOrder({ items, address, paymentMethod, marketId, shopId, lat, lng, couponCode }) {
   const body = { items, address, paymentMethod };
+  // The code only: the server prices the discount, like the total.
+  if (couponCode) body.couponCode = couponCode;
   if (marketId) body.marketId = marketId;
   else if (shopId) body.shopId = shopId;
 
@@ -404,4 +408,15 @@ export async function verifyPickupCode(orderId, code) {
 export async function verifyDeliveryCode(orderId, code) {
   const result = await api.post(`/orders/${orderId}/verify-delivery`, { code });
   return toUiOrder(result.data);
+}
+
+/**
+ * Preview a coupon against the basket on screen. `basketPaise` is the shown
+ * item total; checkout prices the basket itself and checks the code again, so
+ * this only decides what the basket says.
+ * @returns {Promise<{code: string, description: string, discount: number}>}
+ */
+export async function quoteCoupon(code, basketPaise) {
+  const result = await api.post('/coupons/quote', { code, basketPaise });
+  return result.data;
 }

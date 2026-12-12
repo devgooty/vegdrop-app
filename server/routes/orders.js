@@ -381,6 +381,10 @@ router.post(
         // storage all along and simply never sent them.
         lat: z.number().min(-90).max(90).optional(),
         lng: z.number().min(-180).max(180).optional(),
+
+        // A code only - the discount is computed server-side from the coupon,
+        // exactly as the total is, never accepted from the body.
+        couponCode: z.string().trim().min(1).max(24).optional(),
       })
       .strict(),
   }),

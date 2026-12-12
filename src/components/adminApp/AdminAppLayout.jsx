@@ -1,8 +1,12 @@
 import React, { useState } from 'react';
-import { LogOut, Menu, Percent, X } from 'lucide-react';
+import { LogOut, Menu, Percent, Tag, X } from 'lucide-react';
 import SharesView from './SharesView';
+import CouponsView from './CouponsView';
 
-const NAV_ITEMS = [{ id: 'shares', label: 'Shares', icon: Percent }];
+const NAV_ITEMS = [
+  { id: 'shares', label: 'Shares', icon: Percent },
+  { id: 'coupons', label: 'Coupons', icon: Tag },
+];
 
 export default function AdminAppLayout({ user, onLogout }) {
   const [isMobileOpen, setIsMobileOpen] = useState(false);
@@ -14,6 +18,8 @@ export default function AdminAppLayout({ user, onLogout }) {
     switch (activeTab) {
       case 'shares':
         return <SharesView />;
+      case 'coupons':
+        return <CouponsView />;
       default:
         return <SharesView />;
     }

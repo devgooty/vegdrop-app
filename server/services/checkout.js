@@ -10,6 +10,9 @@ const User = require('../models/User');
 const VendorKyc = require('../models/VendorKyc');
 const { ApiError } = require('../middleware/errors');
 const { withTransaction } = require('../db/connect');
+const coupons = require('./coupons');
+const Coupon = require('../models/Coupon');
+const CouponUse = require('../models/CouponUse');
 const wallet = require('./wallet');
 const sourcing = require('./sourcing');
 const config = require('../config/env');
@@ -46,7 +49,7 @@ const FREE_DELIVERY_THRESHOLD_PAISE = 30000; // ₹300
  * @param {number} [params.lng]
  * @returns {Promise<object>} the created Order document
  */
-async function placeOrder({ user, items, address, paymentMethod, marketId, shopId, lat, lng }) {
+async function placeOrder({ user, items, address, paymentMethod, marketId, shopId, lat, lng, couponCode }) {
   if (marketId && shopId) {
     throw new ApiError(
       400,
@@ -167,12 +170,12 @@ async function placeOrder({ user, items, address, paymentMethod, marketId, shopI
    * refusal changes nothing. Items only: the delivery fee is not the seller's
    * sale, and counting it would let a ₹25 fee carry a ₹5 basket over the line.
    */
+  const basketPaise = products.reduce(
+    (sum, p) => sum + unitPriceFor(p) * quantities.get(p._id.toHexString()),
+    0
+  );
   const minOrderPaise = config.commerce.minOrderPaise;
   if (minOrderPaise > 0) {
-    const basketPaise = products.reduce(
-      (sum, p) => sum + unitPriceFor(p) * quantities.get(p._id.toHexString()),
-      0
-    );
     if (basketPaise < minOrderPaise) {
       throw new ApiError(
         400,
@@ -183,10 +186,19 @@ async function placeOrder({ user, items, address, paymentMethod, marketId, shopI
     }
   }
 
+  /**
+   * A coupon is checked here, before any stock is claimed, so a bad code
+   * changes nothing — and the same `quote` the basket preview used decides it,
+   * so the customer is charged the discount they were shown. The use itself is
+   * spent inside the transaction below.
+   */
+  const quoted = couponCode ? await coupons.quote({ code: couponCode, user, basketPaise }) : null;
+
   const order = await withTransaction(async (session) => {
     const lines = [];
     let subtotalPaise = 0;
     const decremented = [];
+    let couponClaimed = false;
 
     try {
       for (const product of products) {
@@ -235,7 +247,22 @@ async function placeOrder({ user, items, address, paymentMethod, marketId, shopI
       }
 
       const deliveryFeePaise = subtotalPaise >= FREE_DELIVERY_THRESHOLD_PAISE ? 0 : DELIVERY_FEE_PAISE;
-      const totalAmountPaise = subtotalPaise + deliveryFeePaise;
+
+      /**
+       * Off the total, never below ₹1. A zero-rupee order would need its own
+       * payment path (the wallet ledger refuses a zero debit, and Razorpay a
+       * zero intent), and a coupon is not worth a second way to pay.
+       */
+      let discountPaise = 0;
+      if (quoted) {
+        discountPaise = Math.min(
+          coupons.discountFor(quoted.coupon, subtotalPaise),
+          Math.max(0, subtotalPaise + deliveryFeePaise - 100)
+        );
+        await coupons.claim({ coupon: quoted.coupon, user, session });
+        couponClaimed = true;
+      }
+      const totalAmountPaise = subtotalPaise + deliveryFeePaise - discountPaise;
 
       const orderNumber = `VB${Date.now().toString(36).toUpperCase()}${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
 
@@ -252,6 +279,9 @@ async function placeOrder({ user, items, address, paymentMethod, marketId, shopI
           subtotalPaise,
           deliveryFeePaise,
           totalAmountPaise,
+          ...(quoted
+            ? { coupon: quoted.coupon._id, couponCode: quoted.coupon.code, discountPaise }
+            : {}),
           paymentMethod,
           paymentStatus: 'pending',
           status: 'Pending',
@@ -321,6 +351,15 @@ async function placeOrder({ user, items, address, paymentMethod, marketId, shopI
             Product.updateOne({ _id: id }, { $inc: { stock: quantity } }).catch(() => {})
           )
         );
+        if (couponClaimed) {
+          await Promise.all([
+            Coupon.updateOne({ _id: quoted.coupon._id }, { $inc: { usedCount: -1 } }).catch(() => {}),
+            CouponUse.updateOne(
+              { coupon: quoted.coupon._id, user: user._id, count: { $gt: 0 } },
+              { $inc: { count: -1 } }
+            ).catch(() => {}),
+          ]);
+        }
       }
       throw err;
     }

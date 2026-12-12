@@ -141,6 +141,18 @@ const orderSchema = new mongoose.Schema(
     deliveryFeePaise: { type: Number, required: true, min: 0, default: 0 },
     totalAmountPaise: { type: Number, required: true, min: 0 },
 
+    /**
+     * A coupon applied at checkout. The discount is already netted out of
+     * `totalAmountPaise`; `subtotalPaise` and the lines stay the full price,
+     * which is what settlement pays sellers on (see models/Coupon.js).
+     * `couponReleasedAt` is set once a cancellation has handed the use back,
+     * and is the idempotency guard on doing that (services/coupons.js).
+     */
+    coupon: { type: mongoose.Schema.Types.ObjectId, ref: 'Coupon', default: null },
+    couponCode: { type: String, default: null },
+    discountPaise: { type: Number, min: 0, default: 0 },
+    couponReleasedAt: { type: Date, default: null },
+
     paymentMethod: { type: String, required: true, enum: ['wallet', 'razorpay', 'cod'] },
     paymentStatus: {
       type: String,

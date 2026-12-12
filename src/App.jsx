@@ -1681,7 +1681,7 @@ export default function App() {
    *
    * @returns {Promise<boolean>} whether the order was placed
    */
-  const handleCheckout = useCallback(async (totalAmount, selectedPaymentMethod = 'COD') => {
+  const handleCheckout = useCallback(async (totalAmount, selectedPaymentMethod = 'COD', couponCode) => {
     if (!user) {
       // Straight to sign-in rather than a toast alone, which left the basket
       // with no way forward. The basket stays open behind it, so signing in
@@ -1845,6 +1845,7 @@ export default function App() {
         shopId: selectedShop?.id,
         lat: coords?.lat,
         lng: coords?.lng,
+        couponCode,
       });
 
       setOrders((prev) => [order, ...prev]);
@@ -3743,6 +3744,7 @@ export default function App() {
         onCheckout={handleCheckout}
         walletBalance={walletBalance}
         blockedReason={checkoutBlockedReason}
+        couponsEnabled={Boolean(user)}
       />
 
       {/* SCHEDULED CART MODAL */}

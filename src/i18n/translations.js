@@ -754,6 +754,12 @@ const STRINGS = {
   },
   'orders.progressTitle': { en: 'Order progress', hi: 'ऑर्डर की प्रगति', te: 'ఆర్డర్ పురోగతి' },
   'orders.progressSub': { en: 'Order #{id} • {name}', hi: 'ऑर्डर #{id} • {name}', te: 'ఆర్డర్ #{id} • {name}' },
+  'cart.couponPlaceholder': { en: 'Coupon code', hi: 'कूपन कोड', te: 'కూపన్ కోడ్' },
+  'cart.couponApply': { en: 'Apply', hi: 'लागू करें', te: 'వర్తించు' },
+  'cart.couponApplied': { en: '{code} applied', hi: '{code} लागू हुआ', te: '{code} వర్తించింది' },
+  'cart.couponRemove': { en: 'Remove coupon', hi: 'कूपन हटाएँ', te: 'కూపన్ తీసివేయి' },
+  'cart.couponDiscount': { en: 'Coupon ({code})', hi: 'कूपन ({code})', te: 'కూపన్ ({code})' },
+  'cart.couponInvalid': { en: 'That coupon code is not valid.', hi: 'यह कूपन कोड मान्य नहीं है।', te: 'ఈ కూపన్ కోడ్ చెల్లదు.' },
   'orders.deliveringTo': { en: 'Delivering to', hi: 'यहाँ डिलीवरी', te: 'ఇక్కడికి డెలివరీ' },
   'orders.riderLocationPending': {
     en: "The rider's location isn't available yet. It will show here once their phone shares it.",

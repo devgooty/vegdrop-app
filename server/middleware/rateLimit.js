@@ -361,6 +361,20 @@ const stallNumberCheckLimiter = rateLimit({
 });
 
 /**
+ * Checking a coupon code, keyed per user. A valid code is worth money, so an
+ * unthrottled check is a way to guess them; 30 tries in ten minutes is far
+ * more than a customer retyping a code ever needs. Checkout re-checks the code
+ * anyway, so this only guards the preview.
+ */
+const couponQuoteLimiter = rateLimit({
+  ...base,
+  windowMs: 10 * 60 * 1000,
+  limit: 30,
+  keyGenerator: (req) => `coupon:${req.user?._id || ipKeyGenerator(req.ip)}`,
+  handler: jsonLimitHandler('Too many coupon tries. Wait a few minutes and try again.', 'RATE_LIMITED'),
+});
+
+/**
  * Walking a boundary and applying to a market, keyed per user.
  *
  * Both write geometry after running it through an O(n²) self-intersection scan,
@@ -411,6 +425,7 @@ module.exports = {
   riderLocationLimiter,
   stallActionLimiter,
   stallNumberCheckLimiter,
+  couponQuoteLimiter,
   geoWriteLimiter,
   riderBankDetailsLimiter,
   pickupVerifyLimiter,

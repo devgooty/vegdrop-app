@@ -8,6 +8,7 @@ const { requireAuth, requireRole } = require('../middleware/auth');
 const { ApiError } = require('../middleware/errors');
 const { validate, z, fields } = require('../middleware/validate');
 const sharePolicy = require('../services/sharePolicy');
+const Coupon = require('../models/Coupon');
 
 const router = express.Router();
 
@@ -184,5 +185,85 @@ router.delete(
     return res.json({ policy: null, effective });
   }
 );
+
+// ---------------------------------------------------------------------------
+// Coupons
+//
+// Rupees on the wire, paise in the database, like every other money field.
+// A coupon is never deleted - orders point at it - only switched off.
+// ---------------------------------------------------------------------------
+
+const rupeesField = z.number().min(0).max(1_000_000);
+const couponBase = {
+  description: z.string().trim().max(140).optional(),
+  maxDiscount: rupeesField.nullable().optional(),
+  minOrder: rupeesField.optional(),
+  startsAt: z.coerce.date().nullable().optional(),
+  endsAt: z.coerce.date().nullable().optional(),
+  usageLimit: z.number().int().min(1).max(10_000_000).nullable().optional(),
+  perUserLimit: z.number().int().min(1).max(100).optional(),
+  firstOrderOnly: z.boolean().optional(),
+  active: z.boolean().optional(),
+};
+const couponCreateBody = z
+  .object({
+    code: z.string().trim().toUpperCase().regex(/^[A-Z0-9_-]{3,24}$/, 'Use 3-24 letters, digits, - or _.'),
+    kind: z.enum(['percent', 'flat']),
+    // A whole percent for `percent`, rupees for `flat`.
+    value: z.number().positive().max(1_000_000),
+    ...couponBase,
+  })
+  .strict()
+  .refine((b) => b.kind !== 'percent' || (Number.isInteger(b.value) && b.value <= 100), {
+    message: 'A percent coupon takes a whole number from 1 to 100.',
+    path: ['value'],
+  });
+const couponPatchBody = z.object(couponBase).strict();
+const couponParams = z.object({ id: fields.objectId }).strict();
+
+const toPaise = (rupees) => Math.round(rupees * 100);
+
+function couponFields(body) {
+  const out = {};
+  if (body.description !== undefined) out.description = body.description;
+  if (body.maxDiscount !== undefined) out.maxDiscountPaise = body.maxDiscount == null ? null : toPaise(body.maxDiscount);
+  if (body.minOrder !== undefined) out.minOrderPaise = toPaise(body.minOrder);
+  for (const key of ['startsAt', 'endsAt', 'usageLimit', 'perUserLimit', 'firstOrderOnly', 'active']) {
+    if (body[key] !== undefined) out[key] = body[key];
+  }
+  return out;
+}
+
+router.get('/coupons', async (_req, res) => {
+  const list = await Coupon.find().sort({ createdAt: -1 }).limit(200);
+  res.json({ data: list.map((c) => c.toAdminJSON()) });
+});
+
+router.post('/coupons', validate({ body: couponCreateBody }), async (req, res) => {
+  const body = req.valid.body;
+  try {
+    const coupon = await Coupon.create({
+      code: body.code,
+      kind: body.kind,
+      value: body.kind === 'flat' ? toPaise(body.value) : body.value,
+      ...couponFields(body),
+      createdBy: req.user._id,
+    });
+    res.status(201).json({ data: coupon.toAdminJSON() });
+  } catch (err) {
+    if (err?.code === 11000) throw new ApiError(409, 'A coupon with that code already exists.', 'COUPON_EXISTS');
+    throw err;
+  }
+});
+
+router.patch('/coupons/:id', validate({ params: couponParams, body: couponPatchBody }), async (req, res) => {
+  const coupon = await Coupon.findByIdAndUpdate(
+    req.valid.params.id,
+    { $set: couponFields(req.valid.body) },
+    { returnDocument: 'after', runValidators: true }
+  );
+  if (!coupon) throw new ApiError(404, 'Coupon not found.', 'NOT_FOUND');
+  res.json({ data: coupon.toAdminJSON() });
+});
 
 module.exports = router;

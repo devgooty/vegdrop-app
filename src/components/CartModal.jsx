@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { ArrowRight, Trash2, Plus, Minus, ShoppingBasket, CheckCircle2, MapPin, AlertTriangle, Truck } from 'lucide-react';
+import { ArrowRight, Trash2, Plus, Minus, ShoppingBasket, CheckCircle2, MapPin, AlertTriangle, Truck, Tag, X } from 'lucide-react';
 import { savedCustomerAddress } from '../services/address';
 import { cartItemCount } from '../services/cart';
 import { useLanguage } from '../i18n/LanguageContext';
 import { productName } from '../i18n/catalog';
 import { getFeatureValue } from '../services/apiClient';
+import { quoteCoupon } from '../services/orders';
 
 /**
  * Delivery pricing, mirrored from server/routes/orders.js.
@@ -31,13 +32,52 @@ const FREE_DELIVERY_THRESHOLD = 300;
  */
 const SHEET_BG = '#F7F4ED';
 
-export default function CartModal({ isOpen, onClose, cartItems, onUpdateQuantity, onCheckout, walletBalance = 0, onSelectProduct, blockedReason: externalBlockedReason = null, codOnly = false }) {
+export default function CartModal({ isOpen, onClose, cartItems, onUpdateQuantity, onCheckout, walletBalance = 0, onSelectProduct, blockedReason: externalBlockedReason = null, codOnly = false, couponsEnabled = false }) {
   const { t, language } = useLanguage();
   const [placed, setPlaced] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState('COD'); // 'PhonePe' | 'Google Pay' | 'Paytm' | 'COD' | 'VegWallet'
   // Razorpay opens in a modal over this one; without this the button stays live
   // underneath it and a second tap starts a second payment.
   const [isPaying, setIsPaying] = useState(false);
+
+  /**
+   * A coupon applied to this basket: `{ code, discount }` in rupees, as the
+   * server quoted it. Re-quoted whenever the basket total changes, because a
+   * percent discount, a minimum order and the cap all depend on it — keeping
+   * the old figure would show one total and charge another.
+   */
+  const [couponInput, setCouponInput] = useState('');
+  const [coupon, setCoupon] = useState(null);
+  const [couponError, setCouponError] = useState('');
+  const [couponBusy, setCouponBusy] = useState(false);
+  const basketPaise = Math.round(cartItems.reduce((acc, item) => acc + item.price * item.quantity, 0) * 100);
+
+  const applyCoupon = async (code) => {
+    const trimmed = String(code || '').trim();
+    if (!trimmed) return;
+    setCouponBusy(true);
+    setCouponError('');
+    try {
+      const quoted = await quoteCoupon(trimmed, basketPaise);
+      setCoupon({ code: quoted.code, discount: quoted.discount });
+    } catch (err) {
+      setCoupon(null);
+      setCouponError(err?.message || t('cart.couponInvalid'));
+    } finally {
+      setCouponBusy(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!coupon || !isOpen) return;
+    if (basketPaise === 0) {
+      setCoupon(null);
+      return;
+    }
+    applyCoupon(coupon.code);
+    // Only the basket total re-prices a coupon; the code itself is in state.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [basketPaise]);
 
   /**
    * Escape closes the basket.
@@ -118,7 +158,9 @@ export default function CartModal({ isOpen, onClose, cartItems, onUpdateQuantity
 
   const total = cartItems.reduce((acc, item) => acc + item.price * item.quantity, 0);
   const deliveryFee = total > 0 && total < FREE_DELIVERY_THRESHOLD ? DELIVERY_FEE : 0;
-  const grandTotal = total + deliveryFee;
+  // Same floor as the server: a coupon never takes an order below ₹1.
+  const discount = coupon && couponsEnabled && !codOnly ? Math.min(coupon.discount, Math.max(0, total + deliveryFee - 1)) : 0;
+  const grandTotal = total + deliveryFee - discount;
 
   /**
    * The minimum basket the server will accept (MIN_ORDER_PAISE; 0 = none).
@@ -183,7 +225,7 @@ export default function CartModal({ isOpen, onClose, cartItems, onUpdateQuantity
      */
     setIsPaying(true);
     try {
-      const result = await onCheckout(grandTotal, paymentMethod);
+      const result = await onCheckout(grandTotal, paymentMethod, discount > 0 ? coupon.code : undefined);
       if (result === false) return;
 
       setPlaced(true);
@@ -435,7 +477,56 @@ export default function CartModal({ isOpen, onClose, cartItems, onUpdateQuantity
                         <span className="text-slate-700 font-bold tabular-nums">₹{deliveryFee}</span>
                       )}
                     </div>
+                    {discount > 0 && (
+                      <div className="flex justify-between text-[13px] text-emerald-700 font-semibold">
+                        <span>{t('cart.couponDiscount', { code: coupon.code })}</span>
+                        <span className="font-bold tabular-nums">−₹{discount}</span>
+                      </div>
+                    )}
                   </div>
+
+                  {couponsEnabled && !codOnly && (
+                    <div className="mt-3">
+                      {coupon ? (
+                        <div className="flex items-center justify-between gap-2 rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2">
+                          <span className="flex items-center gap-2 text-[12.5px] font-bold text-emerald-800">
+                            <Tag className="w-4 h-4" />
+                            {t('cart.couponApplied', { code: coupon.code })}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => { setCoupon(null); setCouponInput(''); }}
+                            className="p-1 text-emerald-700"
+                            aria-label={t('cart.couponRemove')}
+                          >
+                            <X className="w-4 h-4" />
+                          </button>
+                        </div>
+                      ) : (
+                        <form
+                          className="flex gap-2"
+                          onSubmit={(e) => { e.preventDefault(); applyCoupon(couponInput); }}
+                        >
+                          <input
+                            value={couponInput}
+                            onChange={(e) => { setCouponInput(e.target.value.toUpperCase()); setCouponError(''); }}
+                            placeholder={t('cart.couponPlaceholder')}
+                            maxLength={24}
+                            autoCapitalize="characters"
+                            className="flex-1 min-w-0 rounded-xl border border-[#E2DACA] px-3 py-2 text-[13px] font-semibold uppercase tracking-wide outline-none focus:border-emerald-500"
+                          />
+                          <button
+                            type="submit"
+                            disabled={!couponInput.trim() || couponBusy}
+                            className="rounded-xl bg-[#1B4D3E] px-4 text-[12.5px] font-black text-white disabled:opacity-40"
+                          >
+                            {t('cart.couponApply')}
+                          </button>
+                        </form>
+                      )}
+                      {couponError && <p className="mt-1.5 text-[12px] font-medium text-rose-700">{couponError}</p>}
+                    </div>
+                  )}
 
                   {/* Dashed, like a torn receipt — and a different mark from the
                       solid hairlines that separate cards, so it reads as part of
