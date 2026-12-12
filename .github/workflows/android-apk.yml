@@ -37,24 +37,24 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # 22, not 20: the Capacitor CLI refuses to run below it —
       # "[fatal] The Capacitor CLI requires NodeJS >=22.0.0" — and it is `cap
       # sync` that copies the web build in and refreshes the native plugin
       # list, so the APK cannot be built without it.
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: '22'
           cache: npm
 
       # JDK 21: what Capacitor 8's Android Gradle Plugin expects.
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '21'
 
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6
 
       - run: npm ci
 
@@ -75,7 +75,7 @@ jobs:
 
       # One artifact per app, so each can be downloaded and sideloaded on its
       # own. assembleDebug above builds all three flavours (android/app/build.gradle).
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: vegdrop-customer-debug-apk
           path: android/app/build/outputs/apk/customer/debug/app-customer-debug.apk
@@ -84,14 +84,14 @@ jobs:
           # from a couple of weeks ago; short enough not to hoard binaries.
           retention-days: 30
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: vegdrop-shopkeeper-debug-apk
           path: android/app/build/outputs/apk/shopkeeper/debug/app-shopkeeper-debug.apk
           if-no-files-found: error
           retention-days: 30
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: vegdrop-delivery-debug-apk
           path: android/app/build/outputs/apk/delivery/debug/app-delivery-debug.apk
