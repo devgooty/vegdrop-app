@@ -1,5 +1,6 @@
 import { buildSuggestions, normalize } from './search';
 import { createNativeSpeechRecognition, hasNativeSpeech } from './nativeSpeech';
+import { voiceLocale } from '../i18n/voiceLanguages';
 
 /**
  * Voice search — turn a spoken phrase into the same suggestion a typed
@@ -16,10 +17,9 @@ export function speechRecognitionCtor() {
   return window.SpeechRecognition || window.webkitSpeechRecognition || null;
 }
 
+/** One table for every language the mic and the voice know — see `voiceLanguages.js`. */
 export function speechLocale(language) {
-  if (language === 'hi') return 'hi-IN';
-  if (language === 'te') return 'te-IN';
-  return 'en-IN';
+  return voiceLocale(language);
 }
 
 /**

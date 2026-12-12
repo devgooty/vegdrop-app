@@ -6,6 +6,7 @@ const recipes = require('./recipes');
 const proposals = require('./proposals');
 const tools = require('./tools');
 const { SYSTEM_PROMPT } = require('./systemPrompt');
+const { languageInstruction } = require('./languages');
 
 /**
  * One assistant turn.
@@ -596,6 +597,7 @@ async function runOpenAiTurn(user, messages, context = {}) {
   const openaiMessages = [
     { role: 'system', content: SYSTEM_PROMPT },
     { role: 'system', content: `Session: ${sessionNote(session)}` },
+    ...(languageInstruction(context.language) ? [{ role: 'system', content: languageInstruction(context.language) }] : []),
     ...messages.slice(-12).map((m) => ({
       role: m.role === 'assistant' ? 'assistant' : 'user',
       content: String(m.content || ''),

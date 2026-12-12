@@ -4,6 +4,8 @@ import { sendAssistantMessage, confirmAssistantOrder } from '../services/agent';
 import { createSpeechRecognition } from '../services/voiceSearch';
 import { speak, stopSpeaking } from '../services/voiceOut';
 import { useLanguage } from '../i18n/LanguageContext';
+import { VOICE_LANGUAGES, isVoiceLanguage, speechLanguageFor } from '../i18n/voiceLanguages';
+import useLocalStorage from '../hooks/useLocalStorage';
 import { ApiRequestError, NetworkError } from '../services/apiClient';
 import useAssistantChat, { updateAssistantChat, historyForServer, liveProposal } from '../hooks/useAssistantChat';
 
@@ -176,8 +178,15 @@ export default function CookingAssistant({
   const [input, setInput] = useState('');
   const [error, setError] = useState('');
   const { language } = useLanguage();
-  // Starts in the app's language; Hindi used to fall back to English.
-  const [voiceLanguage, setVoiceLanguage] = useState(['te', 'hi'].includes(language) ? language : 'en');
+  /* Starts in the app's language and then remembers the shopper's pick. The
+     voice list is wider than the app's own (see voiceLanguages.js), so a
+     Tamil speaker picks Tamil here once while the screen stays in English —
+     having to pick it again on every visit would make that a chore. A stored
+     code this build no longer offers falls back to the app language. */
+  const [storedVoiceLanguage, setVoiceLanguage] = useLocalStorage('vegdrop_cook_voice_language', null);
+  const voiceLanguage = isVoiceLanguage(storedVoiceLanguage) ? storedVoiceLanguage : (isVoiceLanguage(language) ? language : 'en');
+  // Why the last reply stayed quiet, when it did — shown under the voice row.
+  const [silentReason, setSilentReason] = useState(null);
   const [listening, setListening] = useState(false);
   const [readReplies, setReadReplies] = useState(false);
   const recognitionRef = useRef(null);
@@ -228,7 +237,15 @@ export default function CookingAssistant({
     /* Through voiceOut, not window.speechSynthesis: the Android app's WebView
        has no speechSynthesis, so reading aloud was silent there. A spoken
        question is answered in the language it was heard in — the app's. */
-    speak(speakable(latest.content), owed && !readReplies ? language : voiceLanguage, { owner: SPEAKER });
+    const text = speakable(latest.content);
+    /* Read in the chosen language only when the reply is written in it. The
+       offline router answers in English whatever was asked, and a Tamil voice
+       handed English reads noise — see speechLanguageFor. */
+    const chosen = owed && !readReplies ? language : voiceLanguage;
+    setSilentReason(null);
+    speak(text, speechLanguageFor(text, chosen), { owner: SPEAKER }).then((result) => {
+      if (mountedRef.current && result && !result.spoken && result.reason) setSilentReason(result.reason);
+    });
   }, [messages, busy, readReplies, voiceLanguage, language]);
 
   const startListening = () => {
@@ -278,6 +295,10 @@ export default function CookingAssistant({
     ...(shopId ? { shopId } : {}),
     ...(address ? { address } : {}),
     paymentMethod: 'cod',
+    /* The language to ANSWER in. With voice on it is the mic's language, so a
+       question asked in Tamil is answered in Tamil and can be read aloud in
+       Tamil; with voice off the picker is hidden and the app's own applies. */
+    language: voiceEnabled ? voiceLanguage : (isVoiceLanguage(language) ? language : 'en'),
     ...(typeof deliveryLat === 'number' && typeof deliveryLng === 'number'
       ? { lat: deliveryLat, lng: deliveryLng }
       : {}),
@@ -666,13 +687,18 @@ export default function CookingAssistant({
       <div className="shrink-0">
       {voiceEnabled && (
       <div className="px-3 pt-2 flex flex-wrap items-center gap-3 text-xs">
-        <select aria-label={t('assistant.voice.language')} value={voiceLanguage} disabled={listening || busy} onChange={(e) => { stopSpeaking({ owner: SPEAKER }); setVoiceLanguage(e.target.value); }} className="rounded-lg border p-2 bg-white">
-          <option value="en">English</option>
-          <option value="te">తెలుగు</option>
-          <option value="hi">हिन्दी</option>
+        <select aria-label={t('assistant.voice.language')} value={voiceLanguage} disabled={listening || busy} onChange={(e) => { stopSpeaking({ owner: SPEAKER }); setSilentReason(null); setVoiceLanguage(e.target.value); }} className="rounded-lg border p-2 bg-white">
+          {VOICE_LANGUAGES.map((lang) => (
+            <option key={lang.code} value={lang.code}>{lang.code === 'en' ? lang.nativeName : `${lang.nativeName} · ${lang.english}`}</option>
+          ))}
         </select>
         <label className="flex items-center gap-2"><input type="checkbox" checked={readReplies} onChange={(e) => { setReadReplies(e.target.checked); if (!e.target.checked) stopSpeaking({ owner: SPEAKER }); }} />{t('assistant.voice.readAloud')}</label>
         <p role="status">{listening ? t('assistant.voice.listening') : t('assistant.voice.hint')}</p>
+        {silentReason && (
+          <p className="w-full text-amber-800">
+            {silentReason === 'language-unavailable' ? t('voice.silent.language') : t('voice.silent.engine')}
+          </p>
+        )}
       </div>
       )}
       <form
