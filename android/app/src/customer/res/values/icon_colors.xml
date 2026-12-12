@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <!-- The lime disc behind every VegDrop app icon. -->
-    <color name="vd_icon_background">#B9D532</color>
-</resources>
