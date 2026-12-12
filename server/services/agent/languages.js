@@ -46,7 +46,7 @@ function languageInstruction(code) {
   return [
     `LANGUAGE: The customer chose ${lang.english} for this chat and may be speaking through the microphone.`,
     `Reply in ${lang.english}, written in the ${lang.script} script — not romanised — so the phone can read it aloud.`,
-    `If the customer clearly writes to you in a different language, follow them instead.`,
+    `This is only a starting choice: if the customer writes to you in a different language, or asks for one, follow them instead.`,
     `Translate recipes from get_recipe faithfully: every gram, count, time and step stays exactly as the tool gave it.`,
     `Give each dish name in ${lang.english} with its usual English or Indian name in brackets the first time, so it can be found in the app.`,
   ].join(' ');

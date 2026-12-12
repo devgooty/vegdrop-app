@@ -56,9 +56,33 @@ describe('which voice reads a reply', () => {
     expect(speechLanguageFor('बटाटा भाजी', 'mr')).toBe('mr');
   });
 
-  it('falls back to English for an unknown or English choice', () => {
-    expect(speechLanguageFor('టమాటా', 'en')).toBe('en');
-    expect(speechLanguageFor('టమాటా', 'xx')).toBe('en');
+  it('reads a reply in the language it is written in, whatever the picker says', () => {
+    // The customer asked for Telugu with the picker on English.
+    expect(speechLanguageFor('టమాటా పప్పు చేద్దాం', 'en')).toBe('te');
+    expect(speechLanguageFor('தக்காளி சட்னி', 'hi')).toBe('ta');
+    expect(speechLanguageFor('টমেটো', 'xx')).toBe('bn');
+  });
+
+  it('reads languages beyond the picker by their script', () => {
+    expect(speechLanguageFor('Картофель и лук', 'en')).toBe('ru');
+    expect(speechLanguageFor('トマトを切ります。玉ねぎも', 'en')).toBe('ja');
+    expect(speechLanguageFor('番茄炒蛋', 'en')).toBe('zh');
+    expect(speechLanguageFor('토마토', 'en')).toBe('ko');
+    expect(speechLanguageFor('มะเขือเทศ', 'en')).toBe('th');
+  });
+
+  it('prefers the chosen language when it shares the script', () => {
+    expect(speechLanguageFor('बटाटा भाजी', 'mr')).toBe('mr');
+    expect(speechLanguageFor('बटाटा भाजी', 'en')).toBe('hi');
+  });
+
+  it('reads Latin letters and empty text in English', () => {
+    expect(speechLanguageFor('Coupez les tomates', 'ta')).toBe('en');
     expect(speechLanguageFor('', 'te')).toBe('en');
+  });
+
+  it('gives speak-only languages a voice locale but keeps them off the mic', () => {
+    expect(voiceLocale('ru')).toBe('ru-RU');
+    expect(isVoiceLanguage('ru')).toBe(false);
   });
 });

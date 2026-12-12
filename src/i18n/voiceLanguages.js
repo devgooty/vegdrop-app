@@ -44,10 +44,38 @@ export const VOICE_LANGUAGES = [
   { code: 'ur', nativeName: 'اردو', english: 'Urdu', locale: 'ur-IN', script: /[؀-ۿ]/ },
 ];
 
-const BY_CODE = new Map(VOICE_LANGUAGES.map((lang) => [lang.code, lang]));
+/**
+ * Scripts the VOICE can recognise in a reply, beyond the twelve the mic offers.
+ *
+ * The model answers in whatever language the customer writes or asks for —
+ * Arabic, Chinese, Russian — and the mic list cannot grow to match, because a
+ * recogniser has to be told the language before it hears a word. Reading is
+ * different: the reply is already written, and its letters say which voice to
+ * use. So these are speak-only. A language written in Latin letters (French,
+ * Spanish) cannot be told from English this way and is read by the English
+ * voice — understandable, with the wrong accent.
+ */
+const SPEAK_ONLY = [
+  { code: 'ar', english: 'Arabic', locale: 'ar-SA', script: /[\u0600-\u06FF]/ },
+  // Japanese before Chinese: Japanese text carries kanji too, and only its
+  // kana tell the two apart.
+  { code: 'ja', english: 'Japanese', locale: 'ja-JP', script: /[\u3040-\u30FF]/ },
+  { code: 'zh', english: 'Chinese', locale: 'zh-CN', script: /[\u4E00-\u9FFF]/ },
+  { code: 'ko', english: 'Korean', locale: 'ko-KR', script: /[\uAC00-\uD7AF]/ },
+  { code: 'ru', english: 'Russian', locale: 'ru-RU', script: /[\u0400-\u04FF]/ },
+  { code: 'th', english: 'Thai', locale: 'th-TH', script: /[\u0E00-\u0E7F]/ },
+  { code: 'el', english: 'Greek', locale: 'el-GR', script: /[\u0370-\u03FF]/ },
+  { code: 'he', english: 'Hebrew', locale: 'he-IL', script: /[\u0590-\u05FF]/ },
+  { code: 'si', english: 'Sinhala', locale: 'si-LK', script: /[\u0D80-\u0DFF]/ },
+];
+
+const BY_CODE = new Map([...VOICE_LANGUAGES, ...SPEAK_ONLY].map((lang) => [lang.code, lang]));
+
+/** Codes the mic offers — speak-only scripts are not on the picker. */
+const MIC_CODES = new Set(VOICE_LANGUAGES.map((lang) => lang.code));
 
 export function isVoiceLanguage(code) {
-  return BY_CODE.has(code);
+  return MIC_CODES.has(code);
 }
 
 /** The recogniser/voice locale for a language code; unknown codes are English. */
@@ -56,14 +84,24 @@ export function voiceLocale(code) {
 }
 
 /**
- * Which language to READ a reply in.
+ * Which language to READ a reply in: the one it is WRITTEN in.
  *
- * The chosen language when the reply is written in its script, English
- * otherwise. English is the only fallback because it is the only language the
- * offline router writes, and every phone has an English voice.
+ * It used to be the picker's language, which meant a customer who asked the
+ * helper to "reply in Tamil" with the picker on English got a Tamil reply read
+ * by an English voice. The letters on the page are the better witness.
+ *
+ * Where one script serves several languages (Devanagari: Hindi and Marathi;
+ * Arabic letters: Urdu and Arabic) the chosen one wins if it shares the
+ * script, otherwise the first listed — the voices are close enough to read
+ * each other's text, which a voice for a different script is not. Latin
+ * letters, or no letters at all, read in English.
  */
 export function speechLanguageFor(text, chosen) {
-  const lang = BY_CODE.get(chosen);
-  if (!lang || lang.code === 'en') return 'en';
-  return lang.script.test(String(text || '')) ? lang.code : 'en';
+  const value = String(text || '');
+  const picked = BY_CODE.get(chosen);
+  if (picked && picked.code !== 'en' && picked.script.test(value)) return picked.code;
+  for (const lang of BY_CODE.values()) {
+    if (lang.code !== 'en' && lang.script.test(value)) return lang.code;
+  }
+  return 'en';
 }

@@ -15,6 +15,7 @@ const assert = require('node:assert/strict');
 
 const { startTestServer, stopTestServer, resetDatabase, api, auth, authenticatedUser } = require('./helpers');
 const { ANSWER_LANGUAGE_CODES, languageInstruction } = require('../services/agent/languages');
+const { SYSTEM_PROMPT } = require('../services/agent/systemPrompt');
 
 test.before(startTestServer);
 test.after(stopTestServer);
@@ -61,7 +62,14 @@ test('every other language asks for its own script and keeps the numbers', () =>
     assert.match(line, /script/, code);
     assert.match(line, /not romanised/, code);
     assert.match(line, /every gram/, code);
+    assert.match(line, /starting choice/, code);
   }
   assert.match(languageInstruction('pa'), /Punjabi.*Gurmukhi/);
   assert.match(languageInstruction('mr'), /Marathi.*Devanagari/);
+});
+
+test('the prompt follows any language the customer asks for, and keeps it', () => {
+  assert.match(SYSTEM_PROMPT, /any language, not only Indian ones/);
+  assert.match(SYSTEM_PROMPT, /switch to it and stay in it for the rest of the chat/);
+  assert.match(SYSTEM_PROMPT, /what they ask for in the chat wins/);
 });

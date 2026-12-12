@@ -238,9 +238,10 @@ export default function CookingAssistant({
        has no speechSynthesis, so reading aloud was silent there. A spoken
        question is answered in the language it was heard in — the app's. */
     const text = speakable(latest.content);
-    /* Read in the chosen language only when the reply is written in it. The
-       offline router answers in English whatever was asked, and a Tamil voice
-       handed English reads noise — see speechLanguageFor. */
+    /* Read in the language the reply is WRITTEN in, not the picker's: the
+       helper follows whatever language the customer asks for, and the offline
+       router answers in English whatever was asked. A voice handed another
+       script reads noise — see speechLanguageFor. */
     const chosen = owed && !readReplies ? language : voiceLanguage;
     setSilentReason(null);
     speak(text, speechLanguageFor(text, chosen), { owner: SPEAKER }).then((result) => {
