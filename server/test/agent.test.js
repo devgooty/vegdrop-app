@@ -20,6 +20,7 @@ const {
 
 const Product = require('../models/Product');
 const Order = require('../models/Order');
+const User = require('../models/User');
 const { listMatchingRecipes, extractVegetables } = require('../services/agent/recipes');
 const { getOrderStatusTool, searchCatalog, proposeOrderTool } = require('../services/agent/tools');
 
@@ -145,14 +146,25 @@ test('propose then confirm places exactly one order', async () => {
     });
 
   assert.equal(orderChat.status, 200, JSON.stringify(orderChat.body));
-  assert.ok(orderChat.body.data.proposedOrder?.proposalId, 'preview must include proposalId');
+  // Asked to order, so the lines go to the cart — and nothing is placed.
+  assert.equal(orderChat.body.data.proposedOrder?.cartAction, 'added_to_cart');
   assert.equal(await Order.countDocuments({}), 0, 'propose must not place');
+
+  /* Confirming is still the path for a basket the helper SUGGESTED without
+     being asked — the model path's propose_order without addToCart. Built
+     through the tool here, since the local router only proposes on "order". */
+  const suggested = await proposeOrderTool(await User.findById(customer.user.id ?? customer.user._id), {
+    recipeId: 'potato-tomato-curry',
+    servings: 2,
+    paymentMethod: 'cod',
+  });
+  assert.ok(suggested.proposalId, 'a suggested preview must include proposalId');
 
   const confirm = await api()
     .post('/api/agent/confirm-order')
     .set(auth(customer.accessToken))
     .send({
-      proposalId: orderChat.body.data.proposedOrder.proposalId,
+      proposalId: suggested.proposalId,
       address: 'Benz Circle, Vijayawada',
     });
 

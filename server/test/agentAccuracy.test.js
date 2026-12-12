@@ -318,9 +318,14 @@ test('a confirm only settles the preview it answers', async () => {
   // A real document: placing an order calls methods on it.
   const { user } = await createUser({ role: 'customer' });
 
+  /* A preview the customer has NOT had put in the cart — what the model path
+     builds when it suggests a basket unasked. "order …" in the local router now
+     fills the cart and revokes its preview (agentAutoCart.test.js), so these
+     previews are built through the tool directly. */
+  const suggest = () => tools.proposeOrderTool(user, { recipeId: 'aloo-gobi', servings: 2, paymentMethod: 'cod' });
   await ask('aloo gobi', user);
-  const preview = await runLocalTurn(user, [{ role: 'user', content: 'order missing ingredients' }], ctx);
-  assert.ok(preview.proposedOrder?.proposalId, preview.reply);
+  const preview = await suggest();
+  assert.ok(preview.proposalId);
 
   // The conversation moves on, and a later "yes" answers THAT, not the cart.
   await ask('palak paneer', user);
@@ -328,15 +333,15 @@ test('a confirm only settles the preview it answers', async () => {
   assert.equal(await Order.countDocuments({}), 0, `"yes" placed a stale order: ${stale.reply}`);
 
   // Cancelling revokes it on the server too.
-  const again = await runLocalTurn(user, [{ role: 'user', content: 'order missing ingredients' }], ctx);
-  assert.ok(again.proposedOrder?.proposalId);
+  const again = await suggest();
+  assert.ok(again.proposalId);
   await runLocalTurn(user, [{ role: 'user', content: 'cancel' }], ctx);
   await runLocalTurn(user, [{ role: 'user', content: 'yes' }], ctx);
   assert.equal(await Order.countDocuments({}), 0, 'a cancelled preview was still placed');
 
   // An immediate confirm does place it.
-  const live = await runLocalTurn(user, [{ role: 'user', content: 'order missing ingredients' }], ctx);
-  assert.ok(live.proposedOrder?.proposalId);
+  const live = await suggest();
+  assert.ok(live.proposalId);
   const placed = await runLocalTurn(user, [{ role: 'user', content: 'confirm' }], ctx);
   assert.match(placed.reply, /Order placed/, placed.reply);
   assert.equal(await Order.countDocuments({}), 1);
@@ -467,7 +472,8 @@ test('"order missing ingredients" leaves out what the customer said they have', 
   await ask('I have potato and cauliflower', user);
   await ask('1', user);
   const res = await ask('order missing ingredients', user);
-  assert.ok(res.proposedOrder?.proposalId, res.reply);
+  // Asked to order, so it goes to the cart rather than waiting for a confirm.
+  assert.equal(res.proposedOrder?.cartAction, 'added_to_cart', res.reply);
   const ordered = res.proposedOrder.lines.filter((l) => l.productId).map((l) => l.name);
   assert.ok(!ordered.some((n) => /potato|cauliflower/i.test(n)), `ordered what they have: ${ordered}`);
   assert.ok(ordered.some((n) => /tomato/i.test(n)), `did not order tomato: ${ordered}`);

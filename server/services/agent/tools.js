@@ -513,13 +513,18 @@ const TOOL_DEFS = [
     function: {
       name: 'propose_order',
       description:
-        'Build a cart preview for a recipe\'s vegetables (pack counts worked out from the servings) or for explicit items. Pass haveVegetables with what the customer said they already have so it is not ordered again. Does NOT place an order — the customer confirms in the app.',
+        'Build a cart preview for a recipe\'s vegetables (pack counts worked out from the servings) or for explicit items (productId from search_catalog, quantity in packs). Pass haveVegetables with what the customer said they already have so it is not ordered again. Set addToCart when the customer asked for the items. Does NOT place an order — the customer checks the cart and pays in the app. The result\'s cartAction says what the app will do: "added_to_cart" or "preview_only".',
       parameters: {
         type: 'object',
         properties: {
           recipeId: { type: 'string' },
           servings: { type: 'number' },
           haveVegetables: { type: 'array', items: { type: 'string' } },
+          addToCart: {
+            type: 'boolean',
+            description:
+              'true ONLY when the customer explicitly asked, in any language, to order, buy or add these items ("order 2 kg tomato", "tomato add cheyyi", "टमाटर डाल दो", "onion venum, order pannu"). The app then puts them in the cart straight away. false or omitted when you are suggesting a basket they did not ask for. Still never places an order.',
+          },
           items: {
             type: 'array',
             items: {

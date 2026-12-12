@@ -2011,6 +2011,25 @@ const STRINGS = {
     hi: 'आपके कार्ट में डाल दिया: {items}. कार्ट खुला है \u2014 देख लीजिए, फिर भुगतान पर आगे बढ़िए। कुछ और चाहिए?',
     te: 'మీ కార్ట్‌లో వేశాను: {items}. కార్ట్ తెరిచి ఉంది \u2014 చూసుకుని, తర్వాత పేమెంట్‌కి కొనసాగండి. ఇంకేమైనా కావాలా?',
   },
+  // Receipts for a cart the helper filled because the customer asked it to
+  // order. The cart is NOT opened, so these must not say it is.
+  'assistant.autoAdded': {
+    en: 'In your cart: {items}. Check it and pay when you are ready.',
+    hi: 'आपके कार्ट में: {items}. देख लीजिए, तैयार हों तो भुगतान कीजिए।',
+    te: 'మీ కార్ట్‌లో: {items}. చూసుకుని, సిద్ధమైనప్పుడు పేమెంట్ చేయండి.',
+  },
+  'assistant.autoAddedSome': {
+    en: 'In your cart: {items}. Not sold here right now: {missing}.',
+    hi: 'आपके कार्ट में: {items}. यहाँ अभी नहीं मिल रहा: {missing}.',
+    te: 'మీ కార్ట్‌లో: {items}. ఇక్కడ ఇప్పుడు దొరకడం లేదు: {missing}.',
+  },
+  'assistant.cartUndo': { en: 'Undo', hi: 'वापस लें', te: 'వెనక్కి' },
+  'assistant.viewCart': { en: 'View cart', hi: 'कार्ट देखें', te: 'కార్ట్ చూడండి' },
+  'assistant.cartUndone': {
+    en: 'Taken out of your cart again.',
+    hi: 'कार्ट से वापस निकाल दिया।',
+    te: 'కార్ట్ నుండి మళ్ళీ తీసేశాను.',
+  },
   'assistant.addedNothing': {
     en: 'I could not put those in the cart \u2014 this market is not selling them right now. Ask me for something else and I will check again.',
     hi: 'मैं उन्हें कार्ट में नहीं डाल सका \u2014 यह बाज़ार उन्हें अभी नहीं बेच रहा। कुछ और पूछिए, मैं फिर देखता हूँ।',

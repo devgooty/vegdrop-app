@@ -30,6 +30,49 @@ function reply(text, extra = {}) {
   return { reply: text, cards: [], proposedOrder: null, ...extra };
 }
 
+/**
+ * Most packs of one line the app will put in a cart without a tap.
+ *
+ * The same ceiling as the voice agent's, for the same reason: the request
+ * may have been heard, not typed, and a misheard "twenty" must not fill a
+ * basket. A larger line is still offered — as a preview to tap.
+ */
+const AUTO_CART_MAX_PACKS = 10;
+
+/**
+ * Decide whether a preview goes straight into the cart, and say so on it.
+ *
+ * `cartAction` is read by two parties: the model, in the tool result, so its
+ * reply says "added" only when it was; and the client, which adds exactly
+ * when this says `added_to_cart`. Nothing here places an order — the cart is
+ * the customer's to check and pay for.
+ */
+function withCartAction(preview, wanted) {
+  const lines = (preview.lines || []).filter((line) => !line.missingFromCatalog);
+  if (!wanted) return { ...preview, cartAction: 'preview_only' };
+  if (lines.length === 0) return { ...preview, cartAction: 'preview_only', cartNote: 'nothing_available' };
+  if (lines.some((line) => Number(line.quantity) > AUTO_CART_MAX_PACKS)) {
+    return { ...preview, cartAction: 'preview_only', cartNote: `over_${AUTO_CART_MAX_PACKS}_packs_needs_a_tap` };
+  }
+  return { ...preview, cartAction: 'added_to_cart' };
+}
+
+/**
+ * A preview whose lines went into the cart can no longer be confirmed.
+ *
+ * Left pending, the customer's next "yes" — to "anything else?", most likely
+ * — would have been read as confirming it, placing an order for exactly what
+ * is already sitting in their cart, which they would then check out again.
+ * The cart is now the only path for these lines, so the proposal is revoked
+ * and its id taken off the preview the client receives.
+ */
+function retireCarted(user, session, preview) {
+  if (preview.proposalId) proposals.dropProposal(preview.proposalId, user._id);
+  if (session.lastProposalId === preview.proposalId) session.lastProposalId = null;
+  const { proposalId, ...rest } = preview;
+  return rest;
+}
+
 /** "Is bhindi available today?" — not "mooli and carrot available, suggest something". */
 function asksAvailability(norm, raw) {
   return RE.availability.test(norm) && RE.availabilityAsk.test(raw.toLowerCase().trim()) && !RE.suggestAsk.test(norm);
@@ -235,7 +278,7 @@ async function showRecipe(session, recipeId, servings) {
   return reply(recipeReply(detail), { cards: [{ type: 'recipe', ...detail }] });
 }
 
-async function proposeFor(user, session, recipeId, context) {
+async function proposeFor(user, session, recipeId, context, { addToCart = false } = {}) {
   try {
     const preview = await tools.proposeOrderTool(user, {
       recipeId,
@@ -264,6 +307,16 @@ async function proposeFor(user, session, recipeId, context) {
       .filter((l) => l.lowStock)
       .map((l) => (l.stock > 0 ? `${l.name} (${l.stock} of ${l.quantity} packs)` : `${l.name} (none left)`));
     if (short.length) notes.push(`Running short: ${short.join(', ')}.`);
+    let carted = withCartAction(preview, addToCart);
+    if (carted.cartAction === 'added_to_cart') {
+      carted = retireCarted(user, session, carted);
+      return reply(
+        `Putting the vegetables for **${detail.name}** (for ${preview.servings}) in your cart — ₹${preview.total}${preview.deliveryFee ? ` including ₹${preview.deliveryFee} delivery` : ' (free delivery)'}.\n` +
+          (notes.length ? `\n${notes.join('\n')}\n` : '') +
+          `\nCheck your cart and go to payment when you are ready. Nothing is ordered until you do.`,
+        { cards: [{ type: 'proposal', ...carted }], proposedOrder: carted }
+      );
+    }
     return reply(
       `Here's a cart for **${detail.name}** (for ${preview.servings}).\n` +
         `Total ₹${preview.total}${preview.deliveryFee ? ` including ₹${preview.deliveryFee} delivery` : ' (free delivery)'}.\n` +
@@ -398,7 +451,8 @@ async function runLocalTurn(user, messages, context = {}) {
     else if (pick && session.lastMatches.length) recipeId = session.lastMatches.find((m) => m.index === Number(pick[1]))?.id || null;
     // The recipe on screen, before any list behind it.
     if (!recipeId) recipeId = session.lastRecipeId || (session.lastMatches.length === 1 ? session.lastMatches[0].id : null);
-    if (recipeId) return proposeFor(user, session, recipeId, context);
+    // The customer said order/buy/add, so the cart is filled straight away.
+    if (recipeId) return proposeFor(user, session, recipeId, context, { addToCart: true });
     if (session.lastMatches.length > 1) {
       return reply('Which dish should I order for? Reply e.g. **order number 2**.', {
         cards: session.lastMatches.map((m) => ({ type: 'recipe_match', ...m })),
@@ -666,6 +720,11 @@ async function runOpenAiTurn(user, messages, context = {}) {
           result = { error: err.message || 'Tool failed', code: err.code };
         }
         if (name === 'propose_order' && result?.proposalId) {
+          // The model only ASKS for the cart; whether it happens is decided
+          // here, and the answer goes back in the tool result so the reply
+          // says what is true rather than what was intended.
+          result = withCartAction(result, args.addToCart === true);
+          if (result.cartAction === 'added_to_cart') result = retireCarted(user, session, result);
           proposedOrder = result;
           cards.push({ type: 'proposal', ...result });
         }
@@ -806,4 +865,6 @@ module.exports = {
   providerAvailable,
   noteProviderFailure,
   noteProviderSuccess,
+  withCartAction,
+  AUTO_CART_MAX_PACKS,
 };
