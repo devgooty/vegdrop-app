@@ -263,6 +263,17 @@ const userSchema = new mongoose.Schema(
      */
     tokenVersion: { type: Number, default: 0 },
 
+    /**
+     * Referral: this account's own shareable code (minted on first ask, see
+     * services/referrals.js), who referred it, and when the one-time reward
+     * for that referral was paid. Small scalars on purpose — this document is
+     * re-read on every authenticated request (middleware/auth.js).
+     */
+    referralCode: { type: String, default: undefined },
+    referredBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+    referredAt: { type: Date, default: null },
+    referralRewardedAt: { type: Date, default: null },
+
     lastLoginAt: { type: Date, default: null },
   },
   {
@@ -326,6 +337,13 @@ userSchema.index(
  * it that aggregation throws rather than degrading to a slow scan.
  */
 userSchema.index({ 'rider.lastLocation': '2dsphere' });
+/** One account per referral code; most accounts never mint one, hence partial. */
+userSchema.index(
+  { referralCode: 1 },
+  { unique: true, partialFilterExpression: { referralCode: { $type: 'string' } } }
+);
+/** "How many people did I refer" on the invite card. */
+userSchema.index({ referredBy: 1 }, { partialFilterExpression: { referredBy: { $type: 'objectId' } } });
 /** Narrows the geo search to agents who are actually on duty. */
 userSchema.index({ role: 1, 'rider.dutyStatus': 1 });
 

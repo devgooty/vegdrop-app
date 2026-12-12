@@ -192,3 +192,13 @@ test('the checkout body still refuses a client-supplied discount', async () => {
   const res = await place(customer.accessToken, p._id, 2, { discountPaise: 5000 });
   assert.equal(res.status, 400);
 });
+
+// This file runs with REFERRAL_REWARD_PAISE unset, which is the shipped default.
+test('referrals are off by default', async () => {
+  const customer = await authenticatedUser('customer');
+  const res = await api().get('/api/referrals/me').set(auth(customer.accessToken));
+  assert.equal(res.status, 200);
+  assert.deepEqual(res.body.data, { enabled: false });
+  const claim = await api().post('/api/referrals/claim').set(auth(customer.accessToken)).send({ code: 'VDABCDEF' });
+  assert.equal(claim.status, 404);
+});

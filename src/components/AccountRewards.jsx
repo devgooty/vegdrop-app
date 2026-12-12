@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import { Coins, Gift, Sparkles, Clock, Info } from 'lucide-react';
 import { summarizeRewards, RUPEES_PER_BATCH, TOKENS_PER_BATCH } from '../services/rewards';
 import SpinWheel from './SpinWheel';
+import ReferralCard from './ReferralCard';
 import { useLanguage } from '../i18n/LanguageContext';
 import { dateLocale } from '../i18n/catalog';
 
@@ -31,6 +32,7 @@ export default function AccountRewards({ user, orders }) {
 
   return (
     <div className="space-y-4 text-left animate-fade-in w-full max-w-md mx-auto">
+      {user?.role === 'customer' && <ReferralCard />}
       {/*
         Token balance, back on warm gold/copper rather than the emerald this
         card briefly wore — a three-stop gradient instead of the original

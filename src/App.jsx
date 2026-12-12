@@ -72,7 +72,7 @@ import { initialCategories } from './data/mockData';
 import { fetchProducts } from './services/products';
 import {
   fetchOrders, createOrder, cancelOrder,
-  acceptPartialOrder, retryPartialOrder, sameOrdersOrPrevious,
+  acceptPartialOrder, retryPartialOrder, sameOrdersOrPrevious, claimReferral,
 } from './services/orders';
 import { fetchWallet, topUpWallet } from './services/wallet';
 import { updateUser, deleteUser, setUserAvatar } from './services/users';
@@ -423,6 +423,39 @@ export default function App() {
       setActiveTab(next ? 'home' : 'login');
     },
   });
+
+  /**
+   * A shared invite link is `/?ref=CODE`. The code is kept for this tab only
+   * (sessionStorage — it is a public code, not a credential, and nothing else
+   * reads it) until the visitor is signed in as a customer, then claimed once.
+   * The server decides whether it still applies; a refusal is silent here
+   * because the visitor never typed anything.
+   */
+  useEffect(() => {
+    try {
+      const ref = new URLSearchParams(window.location.search).get('ref');
+      if (ref && /^[A-Za-z0-9]{4,16}$/.test(ref)) sessionStorage.setItem('vegdrop_ref', ref.toUpperCase());
+    } catch {
+      // Storage disabled: the invite simply is not remembered.
+    }
+  }, []);
+
+  useEffect(() => {
+    if (user?.role !== 'customer') return;
+    let pending = null;
+    try {
+      pending = sessionStorage.getItem('vegdrop_ref');
+      if (pending) sessionStorage.removeItem('vegdrop_ref');
+    } catch {
+      return;
+    }
+    if (!pending) return;
+    claimReferral(pending)
+      .then(() => toast.success(t('referral.claimedShort')))
+      .catch(() => {});
+    // Once per sign-in; toast and t are stable enough not to re-run this.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id, user?.role]);
 
   /**
    * The cart starts empty. It previously shipped a demo line item whose `id` was

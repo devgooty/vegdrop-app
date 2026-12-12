@@ -420,3 +420,16 @@ export async function quoteCoupon(code, basketPaise) {
   const result = await api.post('/coupons/quote', { code, basketPaise });
   return result.data;
 }
+
+// --- Referrals ----------------------------------------------------------------
+
+/** The invite card: `{ enabled, rewardPaise, code, referred, rewarded, canClaim }`. */
+export async function fetchReferral() {
+  const result = await api.get('/referrals/me');
+  return result.data;
+}
+
+export async function claimReferral(code) {
+  const result = await api.post('/referrals/claim', { code });
+  return result.data;
+}

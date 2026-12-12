@@ -255,6 +255,14 @@ async function recordDelivery(orderId) {
   const order = await Order.findById(orderId).lean();
   if (!order) return { recorded: 0, totalNetPaise: 0 };
 
+  // Every delivered path reaches this function, which makes it the one place a
+  // referral reward can be paid without a second hook per path. Never allowed
+  // to fail a seller's settlement: the reward is idempotent and is retried by
+  // the referee's next delivered order.
+  await require('./referrals')
+    .rewardOnDelivery(order)
+    .catch((err) => console.warn(`[referrals] reward failed for ${order.orderNumber}: ${err.message}`));
+
   if (order.market) return recordMarketDelivery(order);
   if (order.shop) return recordShopDelivery(order);
 
