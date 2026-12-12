@@ -436,6 +436,22 @@ const STRINGS = {
   'orders.startShopping': { en: 'Start Shopping', hi: 'ख़रीदारी शुरू करें', te: 'కొనుగోలు మొదలుపెట్టండి' },
   'orders.online': { en: 'Online', hi: 'ऑनलाइन', te: 'ఆన్‌లైన్' },
   'orders.orderItems': { en: 'Order Items', hi: 'ऑर्डर की वस्तुएँ', te: 'ఆర్డర్ వస్తువులు' },
+  'orders.reorder': { en: 'Order again', hi: 'फिर से ऑर्डर करें', te: 'మళ్ళీ ఆర్డర్ చేయండి' },
+  'orders.reorderDone': {
+    en: '{count} item(s) added to your basket.',
+    hi: '{count} सामान आपकी टोकरी में जोड़ा गया।',
+    te: '{count} వస్తువులు మీ బుట్టలో చేర్చబడ్డాయి.',
+  },
+  'orders.reorderMissing': {
+    en: 'Added what is in stock here. Not available now: {items}.',
+    hi: 'जो यहाँ उपलब्ध है वह जोड़ दिया। अभी उपलब्ध नहीं: {items}.',
+    te: 'ఇక్కడ ఉన్నవి చేర్చాం. ఇప్పుడు అందుబాటులో లేవు: {items}.',
+  },
+  'orders.reorderNone': {
+    en: 'None of these items are sold by the market or shop you have selected right now.',
+    hi: 'इनमें से कोई भी सामान अभी चुने गए बाज़ार या दुकान में नहीं मिलता।',
+    te: 'ఇప్పుడు ఎంచుకున్న మార్కెట్ లేదా షాప్‌లో వీటిలో ఏదీ దొరకదు.',
+  },
   'orders.cancel': { en: 'Cancel order', hi: 'ऑर्डर रद्द करें', te: 'ఆర్డర్ రద్దు చేయండి' },
   'orders.sourcingRetry': {
     en: 'Checking another market nearby (try {attempt}).',

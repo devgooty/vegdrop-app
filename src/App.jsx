@@ -49,6 +49,7 @@ import { fetchShopsForBasket, linesForShop } from './services/shops';
 import { savedCustomerAddress } from './services/address';
 import { productSkuFromHash, shareApp } from './services/share';
 import { mergeCartLines, cartItemCount } from './services/cart';
+import { planReorder } from './services/reorder';
 import { unitsOf } from './services/packs';
 import { createSchedule, fetchSchedules, recurrenceFromDates, describeRecurrence } from './services/schedules';
 import { HomeSkeleton } from './components/LoadingSkeleton';
@@ -1948,6 +1949,34 @@ export default function App() {
    * ORDER_LOCKED in that case, which is not a failure to apologise for — it is
    * the good news that someone took the order.
    */
+  /**
+   * "Order again": the lines of a past order, back in the basket from the
+   * shelf on screen now (services/reorder.js decides what matches).
+   *
+   * Through handleAddToCart and handleUpdateQuantity, the same two calls a tap
+   * makes, so the pack arithmetic has one home. Offered only in regular
+   * shopping: both write to whichever basket the mode names, and a past order
+   * belongs in the one you can check out.
+   */
+  const handleReorder = useCallback((order) => {
+    const { add, missing } = planReorder(order?.items || [], browseProducts);
+    if (add.length === 0) {
+      toast.warning(t('orders.reorderNone'));
+      return;
+    }
+    for (const { product, quantity } of add) {
+      handleAddToCart(product);
+      if (quantity > 1) handleUpdateQuantity(product.id, quantity - 1);
+    }
+    if (missing.length > 0) {
+      toast.info(t('orders.reorderMissing', { items: missing.join(', ') }));
+    } else {
+      toast.success(t('orders.reorderDone', { count: add.length }));
+    }
+    setIsCartOpen(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [browseProducts, handleAddToCart, handleUpdateQuantity, t]);
+
   const handleCancelOrder = useCallback(async (order) => {
     try {
       const updated = await cancelOrder(order.serverId || order.id);
@@ -2905,6 +2934,7 @@ export default function App() {
                   }}
                   onGoHome={() => setActiveTab('home')}
                   onCancelOrder={handleCancelOrder}
+                  onReorder={shoppingMode === 'scheduled' ? undefined : handleReorder}
                   onAcceptPartial={handleAcceptPartial}
                   onRetryPartial={handleRetryPartial}
                 />

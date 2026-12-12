@@ -90,6 +90,8 @@ export default function CustomerOrders({
    */
   onAcceptPartial,
   onRetryPartial,
+  /** "Order again" on a delivered order; omitted while scheduling a basket. */
+  onReorder,
 }) {
   const { t, language } = useLanguage();
   /**
@@ -581,6 +583,16 @@ export default function CustomerOrders({
                         reissue={() => reissueDeliveryCode(order.serverId)}
                       />
                     </div>
+                  )}
+
+                  {order.status === 'Delivered' && onReorder && order.items?.length > 0 && (
+                    <button
+                      onClick={() => onReorder(order)}
+                      className="mt-3 w-full py-2.5 border border-[#0B7A37] text-[#0B7A37] font-black text-xs rounded-xl flex items-center justify-center gap-2 active:scale-95 transition-transform"
+                    >
+                      <RotateCw className="w-4 h-4" />
+                      {t('orders.reorder')}
+                    </button>
                   )}
 
                   {/* Track Your Order button for Out for Delivery */}
