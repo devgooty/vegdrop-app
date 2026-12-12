@@ -7,6 +7,7 @@ import { useBackLayer } from '../hooks/useBackLayer';
 import { dateLocale } from '../i18n/catalog';
 import { fetchDeliveryCode, reissueDeliveryCode } from '../services/orders';
 import HandoverCodeCard from './HandoverCodeCard';
+import OrderBill from './OrderBill';
 
 /**
  * Plain-language labels for the market fulfillment stages.
@@ -111,6 +112,8 @@ export default function CustomerOrders({
   }, [scheduledUnlocked, activeTab]);
   const [trackingModalOrder, setTrackingModalOrder] = useState(null);
   useBackLayer(Boolean(trackingModalOrder), () => setTrackingModalOrder(null));
+  const [billOrder, setBillOrder] = useState(null);
+  useBackLayer(Boolean(billOrder), () => setBillOrder(null));
   const [busyScheduleId, setBusyScheduleId] = useState(null);
   const [scheduleError, setScheduleError] = useState(null);
   /**
@@ -289,6 +292,7 @@ export default function CustomerOrders({
 
   return (
     <div className="animate-fade-in pb-12 bg-[#F4F7F5] min-h-[calc(100dvh-4rem-env(safe-area-inset-bottom,0px))]">
+      {billOrder && <OrderBill order={billOrder} onClose={() => setBillOrder(null)} />}
       {/* Fresh mint wash + leaf-green ink — the sign-in palette, not cream or forest. */}
       <div className="bg-gradient-to-b from-[#E7F6EE] to-[#F4F7F5] pt-safe-6 pb-4 px-4 sticky top-0 z-20">
         <div className="flex items-center gap-3 mb-4">
@@ -583,6 +587,15 @@ export default function CustomerOrders({
                         reissue={() => reissueDeliveryCode(order.serverId)}
                       />
                     </div>
+                  )}
+
+                  {order.items?.length > 0 && (
+                    <button
+                      onClick={() => setBillOrder(order)}
+                      className="mt-3 w-full py-2 text-[#0B7A37] font-bold text-xs rounded-xl border border-gray-200 active:scale-95 transition-transform"
+                    >
+                      {t('orders.viewBill')}
+                    </button>
                   )}
 
                   {order.status === 'Delivered' && onReorder && order.items?.length > 0 && (
