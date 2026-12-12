@@ -814,6 +814,16 @@ router.patch(
       }
     }
 
+    /**
+     * A finished or cancelled order no longer occupies its rider. Without this
+     * a shop cancelling an order its rider had already accepted (or the
+     * developer override marking one Delivered) left that rider `busy`, and
+     * dispatch never offered them anything again.
+     */
+    if ((status === 'Delivered' || status === 'Cancelled') && changed.assignedTo) {
+      await dispatch.releaseRiderIfIdle(changed.assignedTo);
+    }
+
     // Re-read so the response carries the refund's paymentStatus as well.
     const updated = (await Order.findById(changed._id)) || changed;
     return res.json({ data: redactForViewer(updated.toJSON(), req.user) });

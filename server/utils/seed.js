@@ -276,6 +276,15 @@ async function seedAccounts() {
       phone: account.phone,
       role: account.role,
       phoneVerifiedAt: new Date(),
+      /**
+       * The demo rider starts approved. A new delivery account defaults to
+       * `pending` (services/riderApproval.js), which is right for a real
+       * sign-up and wrong here: nothing in the demo approves anyone, so no
+       * demo order could ever be offered to a rider, accepted or delivered.
+       * This seeder only runs from scripts/dev-with-memory-db.js, never at a
+       * real boot, so it cannot pre-approve a real person.
+       */
+      ...(account.role === 'delivery' ? { rider: { approvalStatus: 'approved', approvedAt: new Date() } } : {}),
     });
 
     created.push(account);

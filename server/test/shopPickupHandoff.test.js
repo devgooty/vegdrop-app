@@ -30,6 +30,8 @@ const {
   authenticatedUser,
   createUser,
   shopPickupCode,
+  deliveryCode,
+  signIn,
 } = require('./helpers');
 
 const Order = require('../models/Order');
@@ -567,4 +569,59 @@ test('a stranger cannot accept a shop pickup that was not offered to them', asyn
 
   const res = await api().post(`/api/rider/orders/${order._id}/accept`).set(auth(stranger.accessToken));
   assert.equal(res.status, 409);
+});
+
+/**
+ * Found by driving the three apps end to end against the demo server: a rider
+ * who delivered one shop order was left `busy`, and dispatch only offers work
+ * to riders who are `online` — so after their first shop delivery they were
+ * never offered another job, market or shop, until they toggled duty by hand.
+ * Accepting set `busy`; nothing on the shop path ever set it back.
+ */
+async function deliverShopOrder({ shop, rider }) {
+  const { order, buyer } = await preparedAndAccepted({ shop, rider });
+  const pickup = await shopPickupCode(order._id, shop.accessToken);
+  await api().post(`/api/orders/${order._id}/verify-pickup`).set(auth(rider.accessToken)).send({ code: pickup }).expect(200);
+  const customer = await signIn({ phone: buyer.phone });
+  const door = await deliveryCode(order._id, customer.accessToken);
+  const res = await api().post(`/api/orders/${order._id}/verify-delivery`).set(auth(rider.accessToken)).send({ code: door });
+  assert.equal(res.status, 200, JSON.stringify(res.body));
+  return order;
+}
+
+const dutyOf = async (rider) => (await User.findById(rider.user._id).select('rider.dutyStatus').lean()).rider.dutyStatus;
+
+test('delivering a shop order puts the rider back on duty for the next job', async () => {
+  const shop = await seedShop();
+  const rider = await seedOnlineRider();
+  await deliverShopOrder({ shop, rider });
+
+  assert.equal(await dutyOf(rider), 'online');
+
+  // And the point of being online: the next order actually reaches them.
+  const { order: next } = await placeShopOrder(shop);
+  const offered = await dispatch.offerShopOrderToNearestRider(next._id);
+  assert.equal(offered.assigned, true, JSON.stringify(offered));
+  assert.equal(String(offered.rider._id), String(rider.user._id));
+});
+
+test('a rider mid shop delivery cannot switch themselves off duty', async () => {
+  const shop = await seedShop();
+  const rider = await seedOnlineRider();
+  await preparedAndAccepted({ shop, rider });
+
+  const res = await api().patch('/api/rider/duty').set(auth(rider.accessToken)).send({ dutyStatus: 'offline' });
+  assert.equal(res.status, 409, JSON.stringify(res.body));
+  assert.equal(res.body.error.code, 'DELIVERY_IN_PROGRESS');
+});
+
+test('cancelling an accepted shop order frees the rider', async () => {
+  const shop = await seedShop();
+  const rider = await seedOnlineRider();
+  const { order } = await preparedAndAccepted({ shop, rider });
+  assert.equal(await dutyOf(rider), 'busy');
+
+  const res = await api().patch(`/api/orders/${order._id}/status`).set(auth(shop.accessToken)).send({ status: 'Cancelled' });
+  assert.equal(res.status, 200, JSON.stringify(res.body));
+  assert.equal(await dutyOf(rider), 'online');
 });

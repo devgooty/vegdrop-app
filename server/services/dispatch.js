@@ -51,6 +51,50 @@ function freshnessCutoff() {
 }
 
 /**
+ * Every order a rider is currently carrying, market and independent shop alike.
+ *
+ * Two kinds of job make a rider `busy`, and they are tracked differently: a
+ * market order by `fulfillment.status`, a shop order by `riderAcceptedAt` and
+ * the plain order status (it has no fulfillment state machine). This used to
+ * ask only the market half, so a rider who accepted a shop job was set `busy`
+ * by acceptShopAssignment and then never released — dispatch offers work to
+ * `online` riders only, so after one shop delivery they were offered nothing
+ * again — and could switch themselves off duty halfway to a customer.
+ */
+const ACTIVE_MARKET_STATES = ['packing', 'awaiting_rider', 'collecting', 'dispatched'];
+
+function activeJobsFilter(riderId) {
+  return {
+    assignedTo: objectId(riderId),
+    $or: [
+      { 'fulfillment.status': { $in: ACTIVE_MARKET_STATES } },
+      { shop: { $ne: null }, riderAcceptedAt: { $ne: null }, status: { $in: ['Preparing', 'Out for Delivery'] } },
+    ],
+  };
+}
+
+/**
+ * Put a `busy` rider back on duty once they hold nothing.
+ *
+ * Conditional on `busy`, so it never turns an `offline` rider on, and
+ * best-effort: a failure here must not fail the delivery or cancel that
+ * called it. The worst case is the old bug for one rider until their next
+ * finished job, not a lost order.
+ */
+async function releaseRiderIfIdle(riderId) {
+  if (!riderId) return;
+  try {
+    if ((await Order.countDocuments(activeJobsFilter(riderId))) > 0) return;
+    await User.updateOne(
+      { _id: objectId(riderId), 'rider.dutyStatus': 'busy' },
+      { $set: { 'rider.dutyStatus': 'online' } }
+    );
+  } catch (err) {
+    console.warn(`[dispatch] could not release rider ${riderId}: ${err.message}`);
+  }
+}
+
+/**
  * Find the nearest on-duty rider to a market, skipping anyone who already said
  * no to this order.
  */
@@ -530,17 +574,7 @@ async function deliverOrder({ orderId, riderId, code }) {
     console.warn(`[dispatch] settlement for ${delivered.orderNumber} deferred: ${err.message}`);
   }
 
-  // Free the rider for the next pickup — but only if this was their last job.
-  const stillBusy = await Order.countDocuments({
-    assignedTo: rider,
-    'fulfillment.status': { $in: ['packing', 'awaiting_rider', 'collecting', 'dispatched'] },
-  });
-  if (stillBusy === 0) {
-    await User.updateOne(
-      { _id: rider, 'rider.dutyStatus': 'busy' },
-      { $set: { 'rider.dutyStatus': 'online' } }
-    ).catch(() => {});
-  }
+  await releaseRiderIfIdle(rider);
 
   return { delivered: true, order: delivered };
 }
@@ -879,11 +913,15 @@ async function deliverMarketlessOrder({ orderId, riderId, code }) {
     }
   }
 
+  await releaseRiderIfIdle(rider);
+
   return { delivered: true, order: delivered };
 }
 
 module.exports = {
   OFFERABLE,
+  activeJobsFilter,
+  releaseRiderIfIdle,
   deliverOrder,
   findNearestRider,
   offerToNearestRider,

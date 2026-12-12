@@ -262,10 +262,8 @@ router.patch(
       );
     }
 
-    const active = await Order.countDocuments({
-      assignedTo: req.user._id,
-      'fulfillment.status': { $in: ['packing', 'awaiting_rider', 'collecting', 'dispatched'] },
-    });
+    // Shop jobs count too: see activeJobsFilter in services/dispatch.js.
+    const active = await Order.countDocuments(dispatch.activeJobsFilter(req.user._id));
 
     if (dutyStatus === 'offline' && active > 0) {
       throw new ApiError(
