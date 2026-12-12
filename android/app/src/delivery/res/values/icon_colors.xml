@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Sampled from the rider logo's own disc, so the adaptive background and the artwork meet without a seam. -->
+    <color name="vd_icon_background">#C3DD3A</color>
+</resources>

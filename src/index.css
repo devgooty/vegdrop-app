@@ -613,7 +613,11 @@
   transition: filter 0.4s ease-out;
 }
 .img-lazy.loaded {
-  filter: blur(0);
+  /* none, not blur(0): any filter value keeps the image on its own compositing
+     layer for as long as it is on screen, and a product grid is dozens of
+     them -- measurable scroll cost on a low-end phone's GPU for a picture that
+     looks identical. The transition from blur(8px) still animates. */
+  filter: none;
 }
 
 /* Active tab underline indicator */
@@ -652,8 +656,9 @@
 .vd-glass-header {
   /* The tint is whatever the centred hero card is currently claiming. It is a
      variable rather than a fixed colour so the header repaints with the
-     carousel without either side importing the other — App.jsx sets it on the
-     shell, and inheritance carries it here. The fallback is the plain frosted
+     carousel without either side importing the other — App.jsx writes it onto
+     this element directly (not on an ancestor: an inherited property change
+     restyles the whole page). The fallback is the plain frosted
      cream, which is what every screen without a hero gets. */
   background-color: var(--vd-hero-accent, rgba(250, 247, 242, 0.72));
   -webkit-backdrop-filter: blur(18px) saturate(180%);

@@ -60,8 +60,10 @@ async function main() {
     console.info(`[http] ${signal} received, draining connections…`);
 
     // Stop before draining: a tick that starts mid-shutdown would issue writes
-    // against a connection that is about to close.
-    sweeper.stop();
+    // against a connection that is about to close. stop() also hands back the
+    // tick already in flight, which is awaited below before disconnecting --
+    // clearing the timer alone left it running against a closed client.
+    const sweeperIdle = sweeper.stop();
 
     const force = setTimeout(() => {
       console.error('[http] forced exit after drain timeout');
@@ -70,6 +72,8 @@ async function main() {
     force.unref();
 
     server.close(async () => {
+      // Bounded by `force` above: a tick that hangs cannot hold the exit open.
+      await sweeperIdle;
       await disconnect().catch(() => {});
       clearTimeout(force);
       console.info('[http] shutdown complete');

@@ -365,12 +365,33 @@ async function tick() {
   }
 }
 
+/**
+ * The tick the interval most recently started, while it is still running.
+ *
+ * Kept so shutdown can wait for it. Clearing the interval only stops the NEXT
+ * tick; one already running carried on while index.js closed the database
+ * under it, and every deploy logged `[sweeper] tick failed: Operation
+ * interrupted because client was closed` from the outgoing container, with
+ * that tick abandoned between two of its steps. Each step is idempotent, so
+ * the next container's tick repairs it, but shutdown should not be what cuts
+ * work in half.
+ */
+let current = null;
+
 function start() {
   if (timer) return timer;
 
   const intervalMs = config.marketplace.sweeperIntervalSeconds * 1000;
   timer = setInterval(() => {
-    tick().catch((err) => console.error(`[sweeper] tick failed: ${err.message}`));
+    // Same overlap rule as tick()'s own guard, applied here so `current` always
+    // names the tick doing the work rather than a later no-op that returned
+    // early because one was already running.
+    if (current) return;
+    current = tick()
+      .catch((err) => console.error(`[sweeper] tick failed: ${err.message}`))
+      .finally(() => {
+        current = null;
+      });
   }, intervalMs);
 
   // Never hold the process open on the sweeper's account — shutdown should be
@@ -381,10 +402,18 @@ function start() {
   return timer;
 }
 
+/**
+ * Stop scheduling ticks, and resolve once any tick already running has finished.
+ *
+ * Callers that are about to close the database must await this first. It never
+ * rejects: a failing tick has already been logged by the interval's catch.
+ */
 function stop() {
-  if (!timer) return;
-  clearInterval(timer);
-  timer = null;
+  if (timer) {
+    clearInterval(timer);
+    timer = null;
+  }
+  return current || Promise.resolve();
 }
 
 module.exports = {

@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='utf-8'?>
+<!-- Overrides src/main for the delivery app: the name under its home-screen icon. -->
+<resources>
+    <string name="app_name">VegDrop Rider</string>
+    <string name="title_activity_main">VegDrop Rider</string>
+</resources>

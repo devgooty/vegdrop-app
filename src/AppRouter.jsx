@@ -1,6 +1,7 @@
 import React, { useState, useEffect, Suspense, lazy } from 'react';
 import SplashScreen from './components/SplashScreen';
 import { installTapHaptics } from './lib/haptics';
+import { pinnedShell } from './lib/appShell';
 
 /**
  * Hash-based routing between the role apps.
@@ -19,6 +20,9 @@ const MarketOwnerApp = lazy(() => import('./MarketOwnerApp'));
 const AdminApp = lazy(() => import('./AdminApp'));
 
 function getRoute() {
+  // Inside the shopkeeper or delivery APK, that app and nothing else.
+  const shell = pinnedShell();
+  if (shell) return shell;
   const hash = window.location.hash.replace('#', '') || '/';
   if (hash.startsWith('/shopkeeper')) return 'shopkeeper';
   if (hash.startsWith('/delivery')) return 'delivery';
