@@ -40,7 +40,7 @@
     "leaflet": "^1.9.4",
     "lucide-react": "^1.26.0",
     "mongoose": "^9.8.0",
-    "nodemailer": "^9.0.3",
+    "nodemailer": "^10.6.6",
     "razorpay": "^2.9.8",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
