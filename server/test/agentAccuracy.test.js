@@ -559,6 +559,21 @@ test('messages in Indian scripts reach the right dish or vegetables', async () =
   assert.ok(missed.length <= 2, `missed: ${missed.join(' | ')}`);
 });
 
+/**
+ * The regional dishes (Bengali, Gujarati, Maharashtrian, Kerala, Odia) are
+ * reachable by their own names, in English letters and in their own script.
+ * Same author as the recipes, so every case must land — this pins reaching
+ * them, it does not measure accuracy on unseen phrasing.
+ */
+test('regional dishes are reached by their own names, in any script', async () => {
+  const misses = [];
+  for (const c of require('./fixtures/agentEvalsRegional.json').cases) {
+    const card = recipeCard(await ask(c.text));
+    if (!card || card.id !== c.recipeId) misses.push(`${c.text} → ${card ? card.id : 'no recipe'}`);
+  }
+  assert.deepEqual(misses, []);
+});
+
 test('romanizing leaves Latin text exactly as typed', () => {
   const { romanizeForRouter } = require('../services/agent/romanize');
   for (const text of ['karela fry kaise banaye', 'I have potato & cauliflower!', 'order 2 kg tomato', '']) {

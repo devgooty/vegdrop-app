@@ -163,12 +163,19 @@ function transliterate(text) {
   let wordStart = true;
   let geminate = false;
   let sawTamil = false;
+  // The word's last consonant was joined to the one before it by a virama
+  // (स्त in पोस्त). Its inherent vowel is spoken even at the end of a word —
+  // पोस्त "posto", मित्र "mitra" — so the final-schwa rule must not take it.
+  let joined = false;
+  let clusterTail = false;
 
   // An inherent vowel is written as SCHWA until the word ends, so the
   // Hindi-family deletion rules below can find it; then it becomes "a".
   const closeWord = () => {
-    if (pendingA) out += SCHWA;
+    if (pendingA) out += clusterTail ? 'a' : SCHWA;
     pendingA = false;
+    clusterTail = false;
+    joined = false;
     if (block && DROPS_FINAL_A.has(block.name)) out = deleteSchwas(out);
     out = out.replace(SCHWA_ALL, 'a');
   };
@@ -212,6 +219,8 @@ function transliterate(text) {
       if (geminate) { latin = latin[0] + latin; geminate = false; }
       out += latin;
       pendingA = true;
+      clusterTail = joined;
+      joined = false;
       prevOff = off;
       prevDead = false;
       wordStart = false;
@@ -226,11 +235,14 @@ function transliterate(text) {
     }
     if (off === VIRAMA) {
       pendingA = false;
+      joined = true;
       prevDead = true;
       continue;
     }
     if (VOWEL_SIGNS[off] !== undefined) {
       pendingA = false;
+      clusterTail = false;
+      joined = false;
       out += VOWEL_SIGNS[off];
       prevDead = false;
       continue;

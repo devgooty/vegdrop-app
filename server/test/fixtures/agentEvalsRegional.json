@@ -1,0 +1,30 @@
+{
+  "about": "Bengali, Gujarati, Maharashtrian, Kerala and Odia dishes added in December 2026, asked the way a customer would — in English letters and in each region's own script. Written by the same author as the recipes, so this is a regression bar for reaching them, not a blind accuracy measure.",
+  "cases": [
+    { "text": "aloo posto recipe", "intent": "dish", "recipeId": "aloo-posto" },
+    { "text": "how to make alu posto bengali style", "intent": "dish", "recipeId": "aloo-posto" },
+    { "text": "আলু পোস্ত কিভাবে বানাবো", "intent": "dish", "recipeId": "aloo-posto" },
+    { "text": "begun bhaja kivabe banabo", "intent": "dish", "recipeId": "begun-bhaja" },
+    { "text": "বেগুন ভাজা", "intent": "dish", "recipeId": "begun-bhaja" },
+    { "text": "phulkopir dalna for 4 people", "intent": "dish", "recipeId": "phulkopir-dalna" },
+    { "text": "bengali cauliflower curry recipe", "intent": "dish", "recipeId": "phulkopir-dalna" },
+    { "text": "sev tameta nu shaak kem banavanu", "intent": "dish", "recipeId": "sev-tameta-nu-shaak" },
+    { "text": "sev tamatar ki sabzi kaise banaye", "intent": "dish", "recipeId": "sev-tameta-nu-shaak" },
+    { "text": "सेव टमाटर की सब्जी", "intent": "dish", "recipeId": "sev-tameta-nu-shaak" },
+    { "text": "bateta nu shaak recipe", "intent": "dish", "recipeId": "bateta-nu-shaak" },
+    { "text": "cabbage sambharo gujarati", "intent": "dish", "recipeId": "cabbage-sambharo" },
+    { "text": "kobi nu sambharo", "intent": "dish", "recipeId": "cabbage-sambharo" },
+    { "text": "bharli vangi kashi banvaychi", "intent": "dish", "recipeId": "bharli-vangi" },
+    { "text": "maharashtrian stuffed brinjal", "intent": "dish", "recipeId": "bharli-vangi" },
+    { "text": "भरली वांगी", "intent": "dish", "recipeId": "bharli-vangi" },
+    { "text": "kanda poha recipe", "intent": "dish", "recipeId": "kanda-poha" },
+    { "text": "कांदा पोहे", "intent": "dish", "recipeId": "kanda-poha" },
+    { "text": "onion poha for breakfast", "intent": "dish", "recipeId": "kanda-poha" },
+    { "text": "beans thoran kerala style", "intent": "dish", "recipeId": "beans-thoran" },
+    { "text": "ബീൻസ് തോരൻ", "intent": "dish", "recipeId": "beans-thoran" },
+    { "text": "odia dalma recipe", "intent": "dish", "recipeId": "dalma" },
+    { "text": "ଡାଲମା", "intent": "dish", "recipeId": "dalma" },
+    { "text": "santula kemiti tiari karibe", "intent": "dish", "recipeId": "santula" },
+    { "text": "ସନ୍ତୁଳା", "intent": "dish", "recipeId": "santula" }
+  ]
+}
