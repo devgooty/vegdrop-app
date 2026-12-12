@@ -4,6 +4,8 @@ import { sendAssistantMessage, confirmAssistantOrder } from '../services/agent';
 import { createSpeechRecognition } from '../services/voiceSearch';
 import { speak, stopSpeaking } from '../services/voiceOut';
 import { useLanguage } from '../i18n/LanguageContext';
+import { VOICE_LANGUAGES, isVoiceLanguage, speechLanguageFor } from '../i18n/voiceLanguages';
+import useLocalStorage from '../hooks/useLocalStorage';
 import { ApiRequestError, NetworkError } from '../services/apiClient';
 import useAssistantChat, { updateAssistantChat, historyForServer, liveProposal } from '../hooks/useAssistantChat';
 
@@ -176,8 +178,19 @@ export default function CookingAssistant({
   const [input, setInput] = useState('');
   const [error, setError] = useState('');
   const { language } = useLanguage();
-  // Starts in the app's language; Hindi used to fall back to English.
-  const [voiceLanguage, setVoiceLanguage] = useState(['te', 'hi'].includes(language) ? language : 'en');
+  /* Starts in the app's language and then remembers the shopper's pick. The
+     voice list is wider than the app's own (see voiceLanguages.js), so a
+     Tamil speaker picks Tamil here once while the screen stays in English —
+     having to pick it again on every visit would make that a chore. A stored
+     code this build no longer offers falls back to the app language. */
+  const [storedVoiceLanguage, setVoiceLanguage] = useLocalStorage('vegdrop_cook_voice_language', null);
+  const voiceLanguage = isVoiceLanguage(storedVoiceLanguage) ? storedVoiceLanguage : (isVoiceLanguage(language) ? language : 'en');
+  // Why the last reply stayed quiet, when it did — shown under the voice row.
+  const [silentReason, setSilentReason] = useState(null);
+  // Takes back the last automatic cart fill, while it is still the last thing
+  // that happened. Held here, not in the chat store: that store is written to
+  // sessionStorage, which cannot hold a function.
+  const [cartUndo, setCartUndo] = useState(null);
   const [listening, setListening] = useState(false);
   const [readReplies, setReadReplies] = useState(false);
   const recognitionRef = useRef(null);
@@ -220,7 +233,10 @@ export default function CookingAssistant({
   const speakFromRef = useRef(null);
 
   useEffect(() => {
-    const latest = messages[messages.length - 1];
+    /* A cart receipt is the app's own line, in the app's language; the reply
+       above it is the helper's, in the customer's. The reply is what is read
+       aloud, so a receipt never takes its turn to speak. */
+    const latest = [...messages].reverse().find((m) => !m.receipt);
     const owed = speakFromRef.current != null && messages.length - 1 > speakFromRef.current;
     if ((!readReplies && !owed) || busy || latest?.role !== 'assistant' || latest === spokenReplyRef.current) return;
     spokenReplyRef.current = latest;
@@ -228,7 +244,16 @@ export default function CookingAssistant({
     /* Through voiceOut, not window.speechSynthesis: the Android app's WebView
        has no speechSynthesis, so reading aloud was silent there. A spoken
        question is answered in the language it was heard in — the app's. */
-    speak(speakable(latest.content), owed && !readReplies ? language : voiceLanguage, { owner: SPEAKER });
+    const text = speakable(latest.content);
+    /* Read in the language the reply is WRITTEN in, not the picker's: the
+       helper follows whatever language the customer asks for, and the offline
+       router answers in English whatever was asked. A voice handed another
+       script reads noise — see speechLanguageFor. */
+    const chosen = owed && !readReplies ? language : voiceLanguage;
+    setSilentReason(null);
+    speak(text, speechLanguageFor(text, chosen), { owner: SPEAKER }).then((result) => {
+      if (mountedRef.current && result && !result.spoken && result.reason) setSilentReason(result.reason);
+    });
   }, [messages, busy, readReplies, voiceLanguage, language]);
 
   const startListening = () => {
@@ -278,6 +303,10 @@ export default function CookingAssistant({
     ...(shopId ? { shopId } : {}),
     ...(address ? { address } : {}),
     paymentMethod: 'cod',
+    /* The language to ANSWER in. With voice on it is the mic's language, so a
+       question asked in Tamil is answered in Tamil and can be read aloud in
+       Tamil; with voice off the picker is hidden and the app's own applies. */
+    language: voiceEnabled ? voiceLanguage : (isVoiceLanguage(language) ? language : 'en'),
     ...(typeof deliveryLat === 'number' && typeof deliveryLng === 'number'
       ? { lat: deliveryLat, lng: deliveryLng }
       : {}),
@@ -290,15 +319,28 @@ export default function CookingAssistant({
     if (!content || busy || !userId) return;
 
     const nextMessages = [...messages, { role: 'user', content }];
+    // Undo belongs to the turn that filled the cart; a new question ends it.
+    setCartUndo(null);
     updateAssistantChat(userId, () => ({ messages: nextMessages, busy: true }), { claim: true });
     setInput('');
     setError('');
 
     try {
       const data = await sendAssistantMessage({ messages: historyForServer(nextMessages), context });
+      /* The customer asked for these ("order 2 kg tomato", in any language),
+         and the server agreed — `added_to_cart` is its decision, not the
+         model's. Fill the cart now and show a receipt with Undo; the cart is
+         NOT opened over the chat, because the customer is mid-conversation and
+         may well ask for something else next. */
+      const autoAdd = data.proposedOrder?.cartAction === 'added_to_cart' && onAddToCart;
+      const receipt = autoAdd ? addLinesToCart(data.proposedOrder.lines || []) : null;
       updateAssistantChat(userId, (prev) => ({
-        messages: [...prev.messages, { role: 'assistant', content: data.reply, cards: data.cards }],
-        proposedOrder: data.proposedOrder || null,
+        messages: [
+          ...prev.messages,
+          { role: 'assistant', content: data.reply, cards: data.cards },
+          ...(receipt ? [receipt] : []),
+        ],
+        proposedOrder: autoAdd ? null : data.proposedOrder || null,
       }));
       if (data.cards?.some((c) => c.type === 'order')) {
         onOrderPlaced?.();
@@ -361,6 +403,36 @@ export default function CookingAssistant({
    * now without looking", which the server also reaches when the customer types
    * "confirm"; this one stops at a full cart.
    */
+  /**
+   * Put a preview's lines in the cart WITHOUT opening it, and return the
+   * receipt message for the chat. Used when the customer asked the helper to
+   * order: the helper's own reply says what it did in their language; the
+   * receipt is the app's record of what actually landed, which can differ —
+   * a line the market stopped selling since the turn began is named here.
+   */
+  const addLinesToCart = (lines) => {
+    const { added, missing, undo } = onAddToCart(lines);
+    if (added.length > 0 && typeof undo === 'function') setCartUndo(() => undo);
+    const content =
+      added.length === 0
+        ? t('assistant.addedNothing')
+        : missing.length > 0
+          ? t('assistant.autoAddedSome', { items: added.join(', '), missing: missing.join(', ') })
+          : t('assistant.autoAdded', { items: added.join(', ') });
+    return { role: 'assistant', content, receipt: true };
+  };
+
+  const undoCartAdd = () => {
+    if (!cartUndo || !userId) return;
+    cartUndo();
+    setCartUndo(null);
+    updateAssistantChat(
+      userId,
+      (prev) => ({ messages: [...prev.messages, { role: 'assistant', content: t('assistant.cartUndone'), receipt: true }] }),
+      { claim: true }
+    );
+  };
+
   const handleAddLinesToCart = () => {
     if (!proposedOrder || busy || !userId || !onAddToCart) return;
     setError('');
@@ -471,6 +543,39 @@ export default function CookingAssistant({
         {messages.map((m, i) => {
           const matches = m.cards?.filter((c) => c.type === 'recipe_match') || [];
           const recipes = m.cards?.filter((c) => c.type === 'recipe') || [];
+          if (m.receipt) {
+            const isLatest = i === messages.length - 1;
+            return (
+              <div key={i} className="flex justify-start">
+                <div className="max-w-[88%] rounded-2xl px-3.5 py-2.5 text-[12.5px] leading-relaxed bg-emerald-50 border border-emerald-200 text-emerald-900 rounded-bl-md">
+                  <p className="flex items-start gap-2 font-semibold">
+                    <ShoppingCart className="w-4 h-4 mt-0.5 shrink-0" aria-hidden="true" />
+                    <span>{m.content}</span>
+                  </p>
+                  {isLatest && cartUndo && (
+                    <div className="mt-2 flex gap-2">
+                      <button
+                        type="button"
+                        onClick={undoCartAdd}
+                        className="px-3 py-1.5 rounded-lg border border-emerald-300 bg-white text-[12px] font-bold hover:bg-emerald-100 transition-colors"
+                      >
+                        {t('assistant.cartUndo')}
+                      </button>
+                      {onCartFilled && (
+                        <button
+                          type="button"
+                          onClick={() => onCartFilled()}
+                          className="px-3 py-1.5 rounded-lg bg-[#1B4D3E] text-white text-[12px] font-bold hover:bg-[#163f33] transition-colors"
+                        >
+                          {t('assistant.viewCart')}
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          }
           return (
             <div key={i} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
               <div
@@ -666,13 +771,18 @@ export default function CookingAssistant({
       <div className="shrink-0">
       {voiceEnabled && (
       <div className="px-3 pt-2 flex flex-wrap items-center gap-3 text-xs">
-        <select aria-label={t('assistant.voice.language')} value={voiceLanguage} disabled={listening || busy} onChange={(e) => { stopSpeaking({ owner: SPEAKER }); setVoiceLanguage(e.target.value); }} className="rounded-lg border p-2 bg-white">
-          <option value="en">English</option>
-          <option value="te">తెలుగు</option>
-          <option value="hi">हिन्दी</option>
+        <select aria-label={t('assistant.voice.language')} value={voiceLanguage} disabled={listening || busy} onChange={(e) => { stopSpeaking({ owner: SPEAKER }); setSilentReason(null); setVoiceLanguage(e.target.value); }} className="rounded-lg border p-2 bg-white">
+          {VOICE_LANGUAGES.map((lang) => (
+            <option key={lang.code} value={lang.code}>{lang.code === 'en' ? lang.nativeName : `${lang.nativeName} · ${lang.english}`}</option>
+          ))}
         </select>
         <label className="flex items-center gap-2"><input type="checkbox" checked={readReplies} onChange={(e) => { setReadReplies(e.target.checked); if (!e.target.checked) stopSpeaking({ owner: SPEAKER }); }} />{t('assistant.voice.readAloud')}</label>
         <p role="status">{listening ? t('assistant.voice.listening') : t('assistant.voice.hint')}</p>
+        {silentReason && (
+          <p className="w-full text-amber-800">
+            {silentReason === 'language-unavailable' ? t('voice.silent.language') : t('voice.silent.engine')}
+          </p>
+        )}
       </div>
       )}
       <form

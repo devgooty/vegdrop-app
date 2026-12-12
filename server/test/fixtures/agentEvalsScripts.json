@@ -1,0 +1,345 @@
+{
+ "about": "Customer messages written in Indian scripts, as a phone's speech recogniser returns them when its language is set (te-IN returns Telugu letters, not romanised). Written before services/agent/romanize.js existed and not edited to fit it. The offline router used to answer every one of these with 'I can only read English letters'. The second half (from 'టమాటా రసం ఎలా పెట్టాలి') was written as a held-out set after the first half passed, and scored once before any change: 17/21 dishes exact, 2 listed, 2 missed, 0 wrong. The misses (market English like వెజ్/பீன்ஸ் and Tamil doubled stops) were then fixed as general rules, so it is no longer blind; the next phrasing work needs a fresh set.",
+ "cases": [
+  {
+   "text": "గుత్తి వంకాయ కూర ఎలా చేయాలి",
+   "intent": "dish",
+   "recipeId": "gutti-vankaya-kura"
+  },
+  {
+   "text": "బెండకాయ ఫ్రై",
+   "intent": "dish",
+   "recipeId": "bendakaya-fry"
+  },
+  {
+   "text": "టమాటా పప్పు",
+   "intent": "dish",
+   "recipeId": "tomato-pappu"
+  },
+  {
+   "text": "పాలకూర పప్పు చేయడం ఎలా",
+   "intent": "dish",
+   "recipeId": "palakura-pappu"
+  },
+  {
+   "text": "కాకరకాయ ఫ్రై",
+   "intent": "dish",
+   "recipeId": "kakarakaya-fry"
+  },
+  {
+   "text": "బీరకాయ పప్పు",
+   "intent": "dish",
+   "recipeId": "beerakaya-pappu"
+  },
+  {
+   "text": "సొరకాయ కూర",
+   "intent": "dish",
+   "recipeId": "sorakaya-kura"
+  },
+  {
+   "text": "అరటికాయ వేపుడు",
+   "intent": "dish",
+   "recipeId": "aratikaya-vepudu"
+  },
+  {
+   "text": "బంగాళదుంప వేపుడు",
+   "intent": "dish",
+   "recipeId": "bangaladumpa-vepudu"
+  },
+  {
+   "text": "వంకాయ టమాటా కూర",
+   "intent": "dish",
+   "recipeId": "vankaya-tomato-kura"
+  },
+  {
+   "text": "आलू गोभी कैसे बनाएं",
+   "intent": "dish",
+   "recipeId": "aloo-gobi"
+  },
+  {
+   "text": "पालक पनीर की रेसिपी",
+   "intent": "dish",
+   "recipeId": "palak-paneer"
+  },
+  {
+   "text": "भिंडी मसाला",
+   "intent": "dish",
+   "recipeId": "bhindi-masala"
+  },
+  {
+   "text": "मटर पनीर",
+   "intent": "dish",
+   "recipeId": "matar-paneer"
+  },
+  {
+   "text": "आलू पराठा",
+   "intent": "dish",
+   "recipeId": "aloo-paratha"
+  },
+  {
+   "text": "बैंगन भर्ता",
+   "intent": "dish",
+   "recipeId": "baingan-bharta"
+  },
+  {
+   "text": "दाल तड़का",
+   "intent": "dish",
+   "recipeId": "dal-tadka"
+  },
+  {
+   "text": "जीरा आलू",
+   "intent": "dish",
+   "recipeId": "jeera-aloo"
+  },
+  {
+   "text": "लौकी की सब्जी",
+   "intent": "dish",
+   "recipeId": "lauki-sabzi"
+  },
+  {
+   "text": "करेला फ्राई",
+   "intent": "dish",
+   "recipeId": "karela-fry"
+  },
+  {
+   "text": "सरसों का साग",
+   "intent": "dish",
+   "recipeId": "sarson-ka-saag"
+  },
+  {
+   "text": "दम आलू",
+   "intent": "dish",
+   "recipeId": "dum-aloo"
+  },
+  {
+   "text": "வெண்டைக்காய் மோர் குழம்பு",
+   "intent": "dish",
+   "recipeId": "vendakkai-mor-kuzhambu"
+  },
+  {
+   "text": "கீரை மசியல்",
+   "intent": "dish",
+   "recipeId": "keerai-masiyal"
+  },
+  {
+   "text": "பீட்ரூட் பொரியல்",
+   "intent": "dish",
+   "recipeId": "beetroot-poriyal"
+  },
+  {
+   "text": "அவியல்",
+   "intent": "dish",
+   "recipeId": "avial"
+  },
+  {
+   "text": "தக்காளி ரசம்",
+   "intent": "dish",
+   "recipeId": "tomato-rasam"
+  },
+  {
+   "text": "ವಾಂಗಿ ಬಾತ್",
+   "intent": "dish",
+   "recipeId": "vangi-bath"
+  },
+  {
+   "text": "ಸೌತೆಕಾಯಿ ಕೋಸಂಬರಿ",
+   "intent": "dish",
+   "recipeId": "cucumber-kosambari"
+  },
+  {
+   "text": "അവിയൽ",
+   "intent": "dish",
+   "recipeId": "avial"
+  },
+  {
+   "text": "ਆਲੂ ਗੋਭੀ",
+   "intent": "dish",
+   "recipeId": "aloo-gobi"
+  },
+  {
+   "text": "ਸਰਸੋਂ ਦਾ ਸਾਗ",
+   "intent": "dish",
+   "recipeId": "sarson-ka-saag"
+  },
+  {
+   "text": "నా దగ్గర టమాటా ఉల్లిపాయ ఉన్నాయి",
+   "intent": "have",
+   "vegetables": [
+    "tomato",
+    "onion"
+   ]
+  },
+  {
+   "text": "मेरे पास आलू और प्याज़ है",
+   "intent": "have",
+   "vegetables": [
+    "potato",
+    "onion"
+   ]
+  },
+  {
+   "text": "घर में पालक और टमाटर है क्या बनाऊं",
+   "intent": "have",
+   "vegetables": [
+    "spinach",
+    "tomato"
+   ]
+  },
+  {
+   "text": "என்னிடம் கத்திரிக்காய் இருக்கு",
+   "intent": "have",
+   "vegetables": [
+    "brinjal"
+   ]
+  },
+  {
+   "text": "ನನ್ನ ಹತ್ತಿರ ಬದನೆಕಾಯಿ ಇದೆ",
+   "intent": "have",
+   "vegetables": [
+    "brinjal"
+   ]
+  },
+  {
+   "text": "టమాటా రసం ఎలా పెట్టాలి",
+   "intent": "dish",
+   "recipeId": "tomato-rasam"
+  },
+  {
+   "text": "క్యాప్సికం శెనగపిండి కూర",
+   "intent": "dish",
+   "recipeId": "capsicum-senagapindi-kura"
+  },
+  {
+   "text": "టమాటా చట్నీ",
+   "intent": "dish",
+   "recipeId": "tomato-chutney"
+  },
+  {
+   "text": "కొత్తిమీర చట్నీ",
+   "intent": "dish",
+   "recipeId": "coriander-chutney"
+  },
+  {
+   "text": "ఉల్లిపాయ పకోడీ",
+   "intent": "dish",
+   "recipeId": "onion-pakoda"
+  },
+  {
+   "text": "आलू मटर की सब्जी",
+   "intent": "dish",
+   "anyOf": [
+    "aloo-matar-curry",
+    "aloo-matar-sukhi"
+   ]
+  },
+  {
+   "text": "गोभी मटर बनाना है",
+   "intent": "dish",
+   "recipeId": "gobi-matar"
+  },
+  {
+   "text": "मूली का पराठा",
+   "intent": "dish",
+   "recipeId": "mooli-paratha"
+  },
+  {
+   "text": "दाल पालक",
+   "intent": "dish",
+   "recipeId": "dal-palak"
+  },
+  {
+   "text": "कद्दू की सब्जी",
+   "intent": "dish",
+   "recipeId": "kaddu-ki-sabzi"
+  },
+  {
+   "text": "आलू शिमला मिर्च",
+   "intent": "dish",
+   "recipeId": "aloo-shimla-mirch"
+  },
+  {
+   "text": "मशरूम मटर",
+   "intent": "dish",
+   "recipeId": "mushroom-matar"
+  },
+  {
+   "text": "वेज पुलाव",
+   "intent": "dish",
+   "recipeId": "veg-pulao"
+  },
+  {
+   "text": "பீன்ஸ் கேரட் பொரியல்",
+   "intent": "dish",
+   "recipeId": "beans-carrot-poriyal"
+  },
+  {
+   "text": "பரங்கிக்காய் கூட்டு",
+   "intent": "dish",
+   "recipeId": "parangikai-kootu"
+  },
+  {
+   "text": "முட்டைகோஸ் பொரியல்",
+   "intent": "dish",
+   "recipeId": "cabbage-poriyal"
+  },
+  {
+   "text": "ತೊಂಡೆಕಾಯಿ",
+   "intent": "unknown_dish"
+  },
+  {
+   "text": "ആലൂ ഗോബി",
+   "intent": "dish",
+   "recipeId": "aloo-gobi"
+  },
+  {
+   "text": "আলু গোবি",
+   "intent": "dish",
+   "recipeId": "aloo-gobi"
+  },
+  {
+   "text": "પાલક પનીર",
+   "intent": "dish",
+   "recipeId": "palak-paneer"
+  },
+  {
+   "text": "ଆଳୁ ଗୋବି",
+   "intent": "dish",
+   "recipeId": "aloo-gobi"
+  },
+  {
+   "text": "ਪਾਲਕ ਪਨੀਰ",
+   "intent": "dish",
+   "recipeId": "palak-paneer"
+  },
+  {
+   "text": "నా దగ్గర బెండకాయ ఉంది",
+   "intent": "have",
+   "vegetables": [
+    "okra"
+   ]
+  },
+  {
+   "text": "मेरे पास गाजर और मटर है",
+   "intent": "have",
+   "vegetables": [
+    "carrot",
+    "peas"
+   ]
+  },
+  {
+   "text": "என்னிடம் வெங்காயம் தக்காளி இருக்கு",
+   "intent": "have",
+   "vegetables": [
+    "onion",
+    "tomato"
+   ]
+  },
+  {
+   "text": "ನನ್ನ ಹತ್ತಿರ ಆಲೂಗಡ್ಡೆ ಇದೆ",
+   "intent": "have",
+   "vegetables": [
+    "potato"
+   ]
+  }
+ ]
+}

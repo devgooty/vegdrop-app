@@ -10472,5 +10472,1286 @@
       "Use a wide pan and do not crowd it; cook in two batches if the slices overlap.",
       "Take it off the heat while still slightly firm, as it keeps softening on the plate."
     ]
+  },
+  {
+    "id": "aloo-posto",
+    "name": "Aloo Posto",
+    "aliases": [
+      "aloo posto",
+      "alu posto",
+      "aloo posta",
+      "aloo poshto",
+      "alu poshto",
+      "posto aloo",
+      "bengali aloo posto",
+      "potato in poppy seed paste"
+    ],
+    "cuisine": "Bengali",
+    "type": "dry",
+    "vegan": true,
+    "difficulty": "easy",
+    "prepMinutes": 15,
+    "cookMinutes": 20,
+    "servesWith": "steamed rice and dal",
+    "ingredients": [
+      {
+        "item": "potato",
+        "produce": "potato",
+        "gramsPerServing": 150,
+        "prep": "peeled and cut into 3/4-inch cubes",
+        "role": "main"
+      },
+      {
+        "item": "green chilli",
+        "produce": "green chilli",
+        "gramsPerServing": 5,
+        "prep": "2 slit, the rest ground into the paste",
+        "role": "aromatic"
+      },
+      {
+        "item": "white poppy seeds (posto)",
+        "pantry": true,
+        "qtyPerServing": 1.5,
+        "unit": "tbsp"
+      },
+      {
+        "item": "mustard oil",
+        "pantry": true,
+        "qtyPerServing": 1,
+        "unit": "tbsp"
+      },
+      {
+        "item": "nigella seeds (kalonji)",
+        "pantry": true,
+        "qtyPerServing": 1,
+        "unit": "pinch"
+      },
+      {
+        "item": "dried red chilli",
+        "pantry": true,
+        "qtyPerServing": 0.5,
+        "unit": "pc"
+      },
+      {
+        "item": "turmeric powder",
+        "pantry": true,
+        "qtyPerServing": 1,
+        "unit": "pinch"
+      },
+      {
+        "item": "sugar",
+        "pantry": true,
+        "qtyPerServing": 0.25,
+        "unit": "tsp"
+      },
+      {
+        "item": "salt",
+        "pantry": true,
+        "qtyPerServing": null,
+        "unit": "to taste"
+      }
+    ],
+    "steps": [
+      "Soak the poppy seeds in 3-4 tbsp warm water for 20 minutes, then grind with half the green chillies to a smooth, thick paste.",
+      "Heat the mustard oil in a kadai until it just starts to smoke, then lower the heat to medium.",
+      "Add the nigella seeds, dried red chilli and the slit green chillies and stir for 10 seconds.",
+      "Add the potatoes, turmeric and salt and fry for 3-4 minutes, stirring, until the edges look lightly golden.",
+      "Add 1/4 cup water, cover and cook on low for 10-12 minutes until the potatoes are just tender.",
+      "Stir in the poppy seed paste and sugar and cook uncovered for 3-4 minutes, stirring gently, until the paste coats the potatoes and smells nutty - it should be thick, not runny."
+    ],
+    "tips": [
+      "Grind the soaked poppy seeds really smooth; a gritty paste never coats the potatoes properly.",
+      "Do not brown the paste - poppy seeds turn bitter if they catch on the pan."
+    ]
+  },
+  {
+    "id": "begun-bhaja",
+    "name": "Begun Bhaja",
+    "aliases": [
+      "begun bhaja",
+      "beguni bhaja",
+      "baingan bhaja",
+      "bengali fried brinjal",
+      "begun bhaaja",
+      "bengali begun bhaja",
+      "fried eggplant slices bengali"
+    ],
+    "cuisine": "Bengali",
+    "type": "snack",
+    "vegan": true,
+    "difficulty": "easy",
+    "prepMinutes": 15,
+    "cookMinutes": 15,
+    "servesWith": "dal and rice, or khichdi",
+    "ingredients": [
+      {
+        "item": "large brinjal (bharta type)",
+        "produce": "brinjal",
+        "gramsPerServing": 125,
+        "prep": "cut into 1/2-inch round slices",
+        "role": "main"
+      },
+      {
+        "item": "turmeric powder",
+        "pantry": true,
+        "qtyPerServing": 0.25,
+        "unit": "tsp"
+      },
+      {
+        "item": "sugar",
+        "pantry": true,
+        "qtyPerServing": 0.25,
+        "unit": "tsp"
+      },
+      {
+        "item": "red chilli powder",
+        "pantry": true,
+        "qtyPerServing": 0.25,
+        "unit": "tsp",
+        "optional": true
+      },
+      {
+        "item": "rice flour",
+        "pantry": true,
+        "qtyPerServing": 1,
+        "unit": "tbsp",
+        "optional": true
+      },
+      {
+        "item": "mustard oil",
+        "pantry": true,
+        "qtyPerServing": 1.5,
+        "unit": "tbsp"
+      },
+      {
+        "item": "salt",
+        "pantry": true,
+        "qtyPerServing": null,
+        "unit": "to taste"
+      }
+    ],
+    "steps": [
+      "Cut the brinjal into even 1/2-inch rounds so every slice cooks at the same rate.",
+      "Rub the slices on both sides with the turmeric, salt, sugar and chilli powder, and leave them for 10 minutes.",
+      "Pat off any liquid that comes out, and dust the slices lightly with rice flour if using.",
+      "Heat the mustard oil in a flat pan until it just smokes, then lower to medium.",
+      "Lay the slices in one layer and fry 4-5 minutes, until deep golden underneath.",
+      "Flip, brush the tops with a little oil, and fry another 4-5 minutes until golden and soft right through when pressed with a spatula. Drain on paper."
+    ],
+    "tips": [
+      "A slice that is golden outside but firm inside needs a lid for a minute on low heat - undercooked brinjal tastes raw and spongy.",
+      "If the brinjal tastes bitter, soak the slices in salted water for 10 minutes and rinse before seasoning."
+    ]
+  },
+  {
+    "id": "phulkopir-dalna",
+    "name": "Phulkopir Dalna",
+    "aliases": [
+      "phulkopir dalna",
+      "fulkopir dalna",
+      "phulkopi dalna",
+      "phulkopi aloo dalna",
+      "bengali cauliflower curry",
+      "fulkopi dalna",
+      "phool kopir dalna",
+      "phulkopi aloo motorshutir dalna"
+    ],
+    "cuisine": "Bengali",
+    "type": "gravy",
+    "vegan": true,
+    "difficulty": "medium",
+    "prepMinutes": 15,
+    "cookMinutes": 25,
+    "servesWith": "rice, luchi or roti",
+    "ingredients": [
+      {
+        "item": "cauliflower",
+        "produce": "cauliflower",
+        "gramsPerServing": 150,
+        "prep": "cut into medium florets",
+        "role": "main"
+      },
+      {
+        "item": "potato",
+        "produce": "potato",
+        "gramsPerServing": 75,
+        "prep": "peeled and quartered",
+        "role": "main"
+      },
+      {
+        "item": "green peas",
+        "produce": "peas",
+        "gramsPerServing": 30,
+        "prep": "shelled, fresh or frozen",
+        "role": "main"
+      },
+      {
+        "item": "tomato",
+        "produce": "tomato",
+        "gramsPerServing": 50,
+        "prep": "chopped",
+        "role": "aromatic"
+      },
+      {
+        "item": "ginger",
+        "produce": "ginger",
+        "gramsPerServing": 5,
+        "prep": "grated to a paste",
+        "role": "aromatic"
+      },
+      {
+        "item": "green chilli",
+        "produce": "green chilli",
+        "gramsPerServing": 3,
+        "prep": "slit",
+        "role": "aromatic"
+      },
+      {
+        "item": "mustard oil",
+        "pantry": true,
+        "qtyPerServing": 1,
+        "unit": "tbsp"
+      },
+      {
+        "item": "bay leaf",
+        "pantry": true,
+        "qtyPerServing": 0.5,
+        "unit": "pc"
+      },
+      {
+        "item": "cumin seeds",
+        "pantry": true,
+        "qtyPerServing": 0.25,
+        "unit": "tsp"
+      },
+      {
+        "item": "turmeric powder",
+        "pantry": true,
+        "qtyPerServing": 0.25,
+        "unit": "tsp"
+      },
+      {
+        "item": "cumin powder",
+        "pantry": true,
+        "qtyPerServing": 0.5,
+        "unit": "tsp"
+      },
+      {
+        "item": "red chilli powder",
+        "pantry": true,
+        "qtyPerServing": 0.25,
+        "unit": "tsp"
+      },
+      {
+        "item": "sugar",
+        "pantry": true,
+        "qtyPerServing": 0.25,
+        "unit": "tsp"
+      },
+      {
+        "item": "garam masala",
+        "pantry": true,
+        "qtyPerServing": 1,
+        "unit": "pinch"
+      },
+      {
+        "item": "ghee",
+        "pantry": true,
+        "qtyPerServing": 0.5,
+        "unit": "tsp",
+        "optional": true
+      },
+      {
+        "item": "salt",
+        "pantry": true,
+        "qtyPerServing": null,
+        "unit": "to taste"
+      }
+    ],
+    "steps": [
+      "Rub the florets and potatoes with a pinch of turmeric and salt.",
+      "Heat the mustard oil until it just smokes, lower to medium, and fry the potatoes 4-5 minutes until golden spots appear; lift out. Fry the florets 3-4 minutes the same way and lift out.",
+      "In the same oil, add the bay leaf and cumin seeds and let them sizzle for 10 seconds.",
+      "Add the ginger paste, green chilli, remaining turmeric, cumin powder and chilli powder with 2 tbsp water and cook for 1 minute.",
+      "Add the tomato and cook 3-4 minutes until soft and the oil separates.",
+      "Return the potatoes, add 3/4 cup water, salt and sugar, cover and simmer 8 minutes.",
+      "Add the cauliflower and peas and simmer covered 5-6 minutes, until everything is tender but the florets still hold their shape.",
+      "Finish with garam masala and the ghee if using, and rest 2 minutes before serving."
+    ],
+    "tips": [
+      "Frying the florets first stops them breaking up in the gravy.",
+      "The gravy should be thin and coat the vegetables - dalna is not a thick curry."
+    ]
+  },
+  {
+    "id": "sev-tameta-nu-shaak",
+    "name": "Sev Tameta nu Shaak",
+    "aliases": [
+      "sev tameta nu shaak",
+      "sev tameta",
+      "sev tamatar",
+      "sev tamatar ki sabzi",
+      "sev tamatar ki sabji",
+      "sev tameta shaak",
+      "kathiyawadi sev tameta",
+      "sev tameta nu shak"
+    ],
+    "cuisine": "Gujarati",
+    "type": "gravy",
+    "vegan": true,
+    "difficulty": "easy",
+    "prepMinutes": 10,
+    "cookMinutes": 15,
+    "servesWith": "roti, thepla or bhakri",
+    "ingredients": [
+      {
+        "item": "tomato",
+        "produce": "tomato",
+        "gramsPerServing": 200,
+        "prep": "cut into medium cubes",
+        "role": "main"
+      },
+      {
+        "item": "green chilli",
+        "produce": "green chilli",
+        "gramsPerServing": 3,
+        "prep": "finely chopped",
+        "role": "aromatic"
+      },
+      {
+        "item": "coriander leaves",
+        "produce": "coriander",
+        "gramsPerServing": 5,
+        "prep": "chopped",
+        "role": "garnish"
+      },
+      {
+        "item": "oil",
+        "pantry": true,
+        "qtyPerServing": 1,
+        "unit": "tbsp"
+      },
+      {
+        "item": "mustard seeds",
+        "pantry": true,
+        "qtyPerServing": 0.25,
+        "unit": "tsp"
+      },
+      {
+        "item": "cumin seeds",
+        "pantry": true,
+        "qtyPerServing": 0.25,
+        "unit": "tsp"
+      },
+      {
+        "item": "asafoetida (hing)",
+        "pantry": true,
+        "qtyPerServing": 1,
+        "unit": "pinch"
+      },
+      {
+        "item": "turmeric powder",
+        "pantry": true,
+        "qtyPerServing": 0.25,
+        "unit": "tsp"
+      },
+      {
+        "item": "red chilli powder",
+        "pantry": true,
+        "qtyPerServing": 0.5,
+        "unit": "tsp"
+      },
+      {
+        "item": "coriander powder",
+        "pantry": true,
+        "qtyPerServing": 0.5,
+        "unit": "tsp"
+      },
+      {
+        "item": "jaggery (grated)",
+        "pantry": true,
+        "qtyPerServing": 1,
+        "unit": "tsp"
+      },
+      {
+        "item": "thick sev (besan)",
+        "pantry": true,
+        "qtyPerServing": 0.33,
+        "unit": "cup"
+      },
+      {
+        "item": "salt",
+        "pantry": true,
+        "qtyPerServing": null,
+        "unit": "to taste"
+      }
+    ],
+    "steps": [
+      "Heat the oil in a pan on medium. Add the mustard seeds; when they splutter, add the cumin seeds and asafoetida.",
+      "Add the green chilli and stir for 10 seconds.",
+      "Add the tomatoes, turmeric, chilli powder, coriander powder and salt, and cook 5-6 minutes until the tomatoes soften but some pieces still hold shape.",
+      "Add 1/4 cup water and the jaggery and simmer 3-4 minutes into a thin, tangy-sweet gravy.",
+      "Switch off, stir in the coriander, and add the sev only when you are about to serve."
+    ],
+    "tips": [
+      "Add the sev at the table, not in the pan - it turns soggy within minutes in the gravy.",
+      "Taste before adding all the jaggery; very sour tomatoes need more, sweet ones less."
+    ]
+  },
+  {
+    "id": "bateta-nu-shaak",
+    "name": "Bateta nu Shaak",
+    "aliases": [
+      "bateta nu shaak",
+      "bateta nu shak",
+      "gujarati bateta nu shaak",
+      "gujarati aloo sabzi",
+      "suki bateta bhaji",
+      "bateta shaak",
+      "gujarati dry potato sabzi"
+    ],
+    "cuisine": "Gujarati",
+    "type": "dry",
+    "vegan": true,
+    "difficulty": "easy",
+    "prepMinutes": 10,
+    "cookMinutes": 20,
+    "servesWith": "puri, roti or thepla",
+    "ingredients": [
+      {
+        "item": "potato",
+        "produce": "potato",
+        "gramsPerServing": 200,
+        "prep": "peeled and cut into 1/2-inch cubes",
+        "role": "main"
+      },
+      {
+        "item": "green chilli",
+        "produce": "green chilli",
+        "gramsPerServing": 3,
+        "prep": "finely chopped",
+        "role": "aromatic"
+      },
+      {
+        "item": "ginger",
+        "produce": "ginger",
+        "gramsPerServing": 3,
+        "prep": "grated",
+        "role": "aromatic"
+      },
+      {
+        "item": "coriander leaves",
+        "produce": "coriander",
+        "gramsPerServing": 5,
+        "prep": "chopped",
+        "role": "garnish"
+      },
+      {
+        "item": "oil",
+        "pantry": true,
+        "qtyPerServing": 1,
+        "unit": "tbsp"
+      },
+      {
+        "item": "mustard seeds",
+        "pantry": true,
+        "qtyPerServing": 0.25,
+        "unit": "tsp"
+      },
+      {
+        "item": "cumin seeds",
+        "pantry": true,
+        "qtyPerServing": 0.25,
+        "unit": "tsp"
+      },
+      {
+        "item": "sesame seeds",
+        "pantry": true,
+        "qtyPerServing": 0.5,
+        "unit": "tsp"
+      },
+      {
+        "item": "asafoetida (hing)",
+        "pantry": true,
+        "qtyPerServing": 1,
+        "unit": "pinch"
+      },
+      {
+        "item": "curry leaves",
+        "pantry": true,
+        "qtyPerServing": 0.5,
+        "unit": "sprig"
+      },
+      {
+        "item": "turmeric powder",
+        "pantry": true,
+        "qtyPerServing": 0.25,
+        "unit": "tsp"
+      },
+      {
+        "item": "red chilli powder",
+        "pantry": true,
+        "qtyPerServing": 0.25,
+        "unit": "tsp"
+      },
+      {
+        "item": "coriander-cumin powder (dhana jeeru)",
+        "pantry": true,
+        "qtyPerServing": 0.5,
+        "unit": "tsp"
+      },
+      {
+        "item": "sugar",
+        "pantry": true,
+        "qtyPerServing": 0.5,
+        "unit": "tsp"
+      },
+      {
+        "item": "lemon juice",
+        "pantry": true,
+        "qtyPerServing": 1,
+        "unit": "tsp"
+      },
+      {
+        "item": "salt",
+        "pantry": true,
+        "qtyPerServing": null,
+        "unit": "to taste"
+      }
+    ],
+    "steps": [
+      "Rinse the potato cubes twice to remove surface starch and drain well.",
+      "Heat the oil on medium. Add the mustard seeds; when they splutter, add the cumin, sesame seeds, asafoetida and curry leaves.",
+      "Add the green chilli and ginger and stir for 20 seconds.",
+      "Add the potatoes, turmeric and salt, toss well, then cover and cook on low for 10-12 minutes, stirring every few minutes, until tender.",
+      "Add the chilli powder, coriander-cumin powder and sugar and cook uncovered 2-3 minutes so the edges crisp slightly.",
+      "Switch off, add the lemon juice and coriander and toss."
+    ],
+    "tips": [
+      "Sprinkle a tablespoon of water and cover if the potatoes start sticking before they are cooked.",
+      "The sugar and lemon together are the Gujarati balance - add both, then adjust."
+    ]
+  },
+  {
+    "id": "cabbage-sambharo",
+    "name": "Cabbage Sambharo",
+    "aliases": [
+      "cabbage sambharo",
+      "sambharo",
+      "gujarati sambharo",
+      "kobi sambharo",
+      "kobi nu sambharo",
+      "cabbage carrot sambharo",
+      "kobi gajar sambharo"
+    ],
+    "cuisine": "Gujarati",
+    "type": "stir-fry",
+    "vegan": true,
+    "difficulty": "easy",
+    "prepMinutes": 10,
+    "cookMinutes": 5,
+    "servesWith": "dal-bhaat, khichdi or as a side with farsan",
+    "ingredients": [
+      {
+        "item": "cabbage",
+        "produce": "cabbage",
+        "gramsPerServing": 120,
+        "prep": "finely shredded",
+        "role": "main"
+      },
+      {
+        "item": "carrot",
+        "produce": "carrot",
+        "gramsPerServing": 40,
+        "prep": "cut into thin matchsticks",
+        "role": "main"
+      },
+      {
+        "item": "capsicum",
+        "produce": "capsicum",
+        "gramsPerServing": 30,
+        "prep": "cut into thin strips",
+        "role": "main"
+      },
+      {
+        "item": "green chilli",
+        "produce": "green chilli",
+        "gramsPerServing": 3,
+        "prep": "slit",
+        "role": "aromatic"
+      },
+      {
+        "item": "oil",
+        "pantry": true,
+        "qtyPerServing": 2,
+        "unit": "tsp"
+      },
+      {
+        "item": "mustard seeds",
+        "pantry": true,
+        "qtyPerServing": 0.25,
+        "unit": "tsp"
+      },
+      {
+        "item": "asafoetida (hing)",
+        "pantry": true,
+        "qtyPerServing": 1,
+        "unit": "pinch"
+      },
+      {
+        "item": "turmeric powder",
+        "pantry": true,
+        "qtyPerServing": 1,
+        "unit": "pinch"
+      },
+      {
+        "item": "sugar",
+        "pantry": true,
+        "qtyPerServing": 0.25,
+        "unit": "tsp"
+      },
+      {
+        "item": "lemon juice",
+        "pantry": true,
+        "qtyPerServing": 1,
+        "unit": "tsp"
+      },
+      {
+        "item": "salt",
+        "pantry": true,
+        "qtyPerServing": null,
+        "unit": "to taste"
+      }
+    ],
+    "steps": [
+      "Shred the cabbage and cut the carrot and capsicum into thin strips of similar length.",
+      "Heat the oil in a wide pan on high. Add the mustard seeds; when they splutter, add the asafoetida and green chilli.",
+      "Add the carrot and capsicum and toss for 1 minute.",
+      "Add the cabbage, turmeric, salt and sugar and toss on high for 2-3 minutes, just until the cabbage wilts but is still crunchy.",
+      "Switch off, add the lemon juice, toss and serve warm."
+    ],
+    "tips": [
+      "Sambharo is meant to stay crunchy - take it off the heat while it still looks slightly raw; it keeps cooking in the pan.",
+      "Add salt at the end of cooking if you are making it ahead, or the cabbage weeps water."
+    ]
+  },
+  {
+    "id": "bharli-vangi",
+    "name": "Bharli Vangi",
+    "aliases": [
+      "bharli vangi",
+      "bharleli vangi",
+      "bharli wangi",
+      "bharwa vangi",
+      "maharashtrian stuffed brinjal",
+      "bharli vaangi",
+      "masala vangi",
+      "stuffed vangi"
+    ],
+    "cuisine": "Maharashtrian",
+    "type": "gravy",
+    "vegan": true,
+    "difficulty": "medium",
+    "prepMinutes": 20,
+    "cookMinutes": 25,
+    "servesWith": "jowar or bajra bhakri, or chapati",
+    "ingredients": [
+      {
+        "item": "small round brinjal",
+        "produce": "brinjal",
+        "gramsPerServing": 150,
+        "prep": "stems trimmed, slit in a cross from the bottom keeping the top joined",
+        "role": "main"
+      },
+      {
+        "item": "onion",
+        "produce": "onion",
+        "gramsPerServing": 30,
+        "prep": "finely chopped",
+        "role": "aromatic"
+      },
+      {
+        "item": "garlic",
+        "produce": "garlic",
+        "gramsPerServing": 5,
+        "prep": "peeled",
+        "role": "aromatic"
+      },
+      {
+        "item": "coriander leaves",
+        "produce": "coriander",
+        "gramsPerServing": 5,
+        "prep": "chopped",
+        "role": "garnish"
+      },
+      {
+        "item": "roasted peanuts",
+        "pantry": true,
+        "qtyPerServing": 1,
+        "unit": "tbsp"
+      },
+      {
+        "item": "dry grated coconut (kopra)",
+        "pantry": true,
+        "qtyPerServing": 2,
+        "unit": "tbsp"
+      },
+      {
+        "item": "white sesame seeds",
+        "pantry": true,
+        "qtyPerServing": 1,
+        "unit": "tsp"
+      },
+      {
+        "item": "goda masala",
+        "pantry": true,
+        "qtyPerServing": 0.75,
+        "unit": "tsp"
+      },
+      {
+        "item": "red chilli powder",
+        "pantry": true,
+        "qtyPerServing": 0.5,
+        "unit": "tsp"
+      },
+      {
+        "item": "turmeric powder",
+        "pantry": true,
+        "qtyPerServing": 0.25,
+        "unit": "tsp"
+      },
+      {
+        "item": "tamarind paste",
+        "pantry": true,
+        "qtyPerServing": 0.5,
+        "unit": "tsp"
+      },
+      {
+        "item": "jaggery (grated)",
+        "pantry": true,
+        "qtyPerServing": 0.5,
+        "unit": "tsp"
+      },
+      {
+        "item": "oil",
+        "pantry": true,
+        "qtyPerServing": 1,
+        "unit": "tbsp"
+      },
+      {
+        "item": "mustard seeds",
+        "pantry": true,
+        "qtyPerServing": 0.25,
+        "unit": "tsp"
+      },
+      {
+        "item": "salt",
+        "pantry": true,
+        "qtyPerServing": null,
+        "unit": "to taste"
+      }
+    ],
+    "steps": [
+      "Soak the slit brinjals in salted water while you make the stuffing, so they do not darken.",
+      "Dry-roast the coconut and sesame seeds on low until light golden, 2-3 minutes, then grind with the peanuts and garlic to a coarse powder.",
+      "Mix the powder with the goda masala, chilli powder, turmeric, tamarind, jaggery, salt and half the coriander - it should hold together when pressed.",
+      "Drain the brinjals and fill each slit generously with the stuffing; keep the leftover stuffing.",
+      "Heat the oil in a wide pan, add the mustard seeds, and when they splutter add the onion and fry 3-4 minutes until soft.",
+      "Lay the stuffed brinjals in the pan in one layer and fry 2 minutes, turning gently, then add the leftover stuffing and 1/2 cup water.",
+      "Cover and cook on low 15-18 minutes, turning once, until the brinjals are soft right through and the gravy has thickened. Add a splash of water if it catches.",
+      "Finish with the remaining coriander."
+    ],
+    "tips": [
+      "Choose small, glossy brinjals of the same size so they cook evenly.",
+      "Goda masala is the flavour of this dish; garam masala is only a stand-in and tastes noticeably different."
+    ]
+  },
+  {
+    "id": "kanda-poha",
+    "name": "Kanda Poha",
+    "aliases": [
+      "kanda poha",
+      "kanda pohe",
+      "onion poha",
+      "maharashtrian poha",
+      "kande pohe",
+      "poha with onion",
+      "batata poha"
+    ],
+    "cuisine": "Maharashtrian",
+    "type": "snack",
+    "vegan": true,
+    "difficulty": "easy",
+    "prepMinutes": 10,
+    "cookMinutes": 10,
+    "servesWith": "tea, with a wedge of lemon",
+    "ingredients": [
+      {
+        "item": "onion",
+        "produce": "onion",
+        "gramsPerServing": 50,
+        "prep": "finely chopped",
+        "role": "main"
+      },
+      {
+        "item": "potato",
+        "produce": "potato",
+        "gramsPerServing": 40,
+        "prep": "peeled and cut into small cubes",
+        "role": "main"
+      },
+      {
+        "item": "green chilli",
+        "produce": "green chilli",
+        "gramsPerServing": 3,
+        "prep": "chopped",
+        "role": "aromatic"
+      },
+      {
+        "item": "coriander leaves",
+        "produce": "coriander",
+        "gramsPerServing": 5,
+        "prep": "chopped",
+        "role": "garnish"
+      },
+      {
+        "item": "thick poha (flattened rice)",
+        "pantry": true,
+        "qtyPerServing": 0.75,
+        "unit": "cup"
+      },
+      {
+        "item": "oil",
+        "pantry": true,
+        "qtyPerServing": 2,
+        "unit": "tsp"
+      },
+      {
+        "item": "mustard seeds",
+        "pantry": true,
+        "qtyPerServing": 0.25,
+        "unit": "tsp"
+      },
+      {
+        "item": "curry leaves",
+        "pantry": true,
+        "qtyPerServing": 0.5,
+        "unit": "sprig"
+      },
+      {
+        "item": "peanuts",
+        "pantry": true,
+        "qtyPerServing": 1,
+        "unit": "tbsp"
+      },
+      {
+        "item": "turmeric powder",
+        "pantry": true,
+        "qtyPerServing": 0.25,
+        "unit": "tsp"
+      },
+      {
+        "item": "sugar",
+        "pantry": true,
+        "qtyPerServing": 0.5,
+        "unit": "tsp"
+      },
+      {
+        "item": "lemon juice",
+        "pantry": true,
+        "qtyPerServing": 1,
+        "unit": "tsp"
+      },
+      {
+        "item": "salt",
+        "pantry": true,
+        "qtyPerServing": null,
+        "unit": "to taste"
+      }
+    ],
+    "steps": [
+      "Rinse the poha in a sieve under running water for 15-20 seconds until just softened, drain, and mix in the salt and sugar. Leave it to rest.",
+      "Heat the oil on medium and fry the peanuts 1-2 minutes until golden; lift out.",
+      "Add the mustard seeds; when they splutter, add the curry leaves and green chilli.",
+      "Add the onion and potato and cook 6-7 minutes, covered for half that time, until the potato is tender and the onion soft.",
+      "Add the turmeric, then the poha and peanuts, and toss gently on low for 2 minutes until heated through and evenly yellow.",
+      "Switch off, add the lemon juice and coriander and toss once more."
+    ],
+    "tips": [
+      "Do not soak the poha in a bowl - a quick rinse is enough; soaked poha turns into mush.",
+      "Fluff it with a fork rather than a spoon so the flakes stay separate."
+    ]
+  },
+  {
+    "id": "beans-thoran",
+    "name": "Beans Thoran",
+    "aliases": [
+      "beans thoran",
+      "kerala beans thoran",
+      "payar thoran",
+      "french beans thoran",
+      "beans upperi kerala",
+      "green beans thoran"
+    ],
+    "cuisine": "Kerala",
+    "type": "dry",
+    "vegan": true,
+    "difficulty": "easy",
+    "prepMinutes": 15,
+    "cookMinutes": 12,
+    "servesWith": "rice with sambar or moru curry",
+    "ingredients": [
+      {
+        "item": "french beans",
+        "produce": "french beans",
+        "gramsPerServing": 150,
+        "prep": "finely chopped into small rounds",
+        "role": "main"
+      },
+      {
+        "item": "green chilli",
+        "produce": "green chilli",
+        "gramsPerServing": 3,
+        "prep": "roughly chopped",
+        "role": "aromatic"
+      },
+      {
+        "item": "garlic",
+        "produce": "garlic",
+        "gramsPerServing": 3,
+        "prep": "peeled",
+        "role": "aromatic"
+      },
+      {
+        "item": "grated coconut (fresh)",
+        "pantry": true,
+        "qtyPerServing": 3,
+        "unit": "tbsp"
+      },
+      {
+        "item": "cumin seeds",
+        "pantry": true,
+        "qtyPerServing": 0.25,
+        "unit": "tsp"
+      },
+      {
+        "item": "coconut oil",
+        "pantry": true,
+        "qtyPerServing": 2,
+        "unit": "tsp"
+      },
+      {
+        "item": "mustard seeds",
+        "pantry": true,
+        "qtyPerServing": 0.25,
+        "unit": "tsp"
+      },
+      {
+        "item": "urad dal",
+        "pantry": true,
+        "qtyPerServing": 0.25,
+        "unit": "tsp"
+      },
+      {
+        "item": "dried red chilli",
+        "pantry": true,
+        "qtyPerServing": 0.5,
+        "unit": "pc"
+      },
+      {
+        "item": "curry leaves",
+        "pantry": true,
+        "qtyPerServing": 0.5,
+        "unit": "sprig"
+      },
+      {
+        "item": "turmeric powder",
+        "pantry": true,
+        "qtyPerServing": 1,
+        "unit": "pinch"
+      },
+      {
+        "item": "salt",
+        "pantry": true,
+        "qtyPerServing": null,
+        "unit": "to taste"
+      }
+    ],
+    "steps": [
+      "Pulse the coconut, cumin, green chilli and garlic coarsely without water - it should look crumbly, not a paste.",
+      "Heat the coconut oil on medium. Add the mustard seeds; when they splutter, add the urad dal, dried red chilli and curry leaves and fry until the dal is golden.",
+      "Add the beans, turmeric and salt, sprinkle 2 tbsp water, cover and cook on low 6-8 minutes until the beans are tender but still bright green.",
+      "Make a well in the centre, add the coconut mixture, cover it with the beans and leave 1 minute to steam.",
+      "Mix everything and cook uncovered 2 minutes until dry."
+    ],
+    "tips": [
+      "Chop the beans small and even - thoran is a dry, fine-textured dish, not a stir-fry of long beans.",
+      "Garlic is optional; many South Kerala homes leave it out."
+    ]
+  },
+  {
+    "id": "dalma",
+    "name": "Dalma",
+    "aliases": [
+      "dalma",
+      "odia dalma",
+      "oriya dalma",
+      "odisha dalma",
+      "dalama",
+      "dalma odia style",
+      "odia dal with vegetables"
+    ],
+    "cuisine": "Odia",
+    "type": "dal",
+    "vegan": true,
+    "difficulty": "medium",
+    "prepMinutes": 15,
+    "cookMinutes": 30,
+    "servesWith": "steamed rice",
+    "ingredients": [
+      {
+        "item": "toor dal (arhar)",
+        "pantry": true,
+        "qtyPerServing": 0.25,
+        "unit": "cup"
+      },
+      {
+        "item": "red pumpkin",
+        "produce": "pumpkin",
+        "gramsPerServing": 50,
+        "prep": "peeled and cut into 1-inch cubes",
+        "role": "main"
+      },
+      {
+        "item": "brinjal",
+        "produce": "brinjal",
+        "gramsPerServing": 40,
+        "prep": "cut into 1-inch cubes",
+        "role": "main"
+      },
+      {
+        "item": "raw banana",
+        "produce": "raw banana",
+        "gramsPerServing": 40,
+        "prep": "peeled and cut into 1-inch cubes, kept in water",
+        "role": "main"
+      },
+      {
+        "item": "potato",
+        "produce": "potato",
+        "gramsPerServing": 40,
+        "prep": "peeled and cut into 1-inch cubes",
+        "role": "main"
+      },
+      {
+        "item": "ginger",
+        "produce": "ginger",
+        "gramsPerServing": 3,
+        "prep": "grated",
+        "role": "aromatic"
+      },
+      {
+        "item": "green chilli",
+        "produce": "green chilli",
+        "gramsPerServing": 3,
+        "prep": "slit",
+        "role": "aromatic"
+      },
+      {
+        "item": "coriander leaves",
+        "produce": "coriander",
+        "gramsPerServing": 3,
+        "prep": "chopped",
+        "role": "garnish"
+      },
+      {
+        "item": "turmeric powder",
+        "pantry": true,
+        "qtyPerServing": 0.25,
+        "unit": "tsp"
+      },
+      {
+        "item": "oil",
+        "pantry": true,
+        "qtyPerServing": 1,
+        "unit": "tsp"
+      },
+      {
+        "item": "ghee",
+        "pantry": true,
+        "qtyPerServing": 1,
+        "unit": "tsp",
+        "optional": true
+      },
+      {
+        "item": "panch phoron",
+        "pantry": true,
+        "qtyPerServing": 0.25,
+        "unit": "tsp"
+      },
+      {
+        "item": "dried red chilli",
+        "pantry": true,
+        "qtyPerServing": 0.5,
+        "unit": "pc"
+      },
+      {
+        "item": "bay leaf",
+        "pantry": true,
+        "qtyPerServing": 0.5,
+        "unit": "pc"
+      },
+      {
+        "item": "roasted cumin-red chilli powder (bhaja masala)",
+        "pantry": true,
+        "qtyPerServing": 0.5,
+        "unit": "tsp"
+      },
+      {
+        "item": "grated coconut",
+        "pantry": true,
+        "qtyPerServing": 1,
+        "unit": "tbsp",
+        "optional": true
+      },
+      {
+        "item": "salt",
+        "pantry": true,
+        "qtyPerServing": null,
+        "unit": "to taste"
+      }
+    ],
+    "steps": [
+      "Rinse the toor dal and soak it for 30 minutes, then drain.",
+      "Pressure-cook the dal with the turmeric, ginger, green chilli and 1 cup water per 1/4 cup dal for 2 whistles on medium.",
+      "Open once the pressure drops, add the pumpkin, brinjal, raw banana, potato and salt with 1/2 cup water, and simmer covered 10-12 minutes until the vegetables are tender but whole.",
+      "Mash lightly with the back of a ladle so some dal coats the vegetables; the dalma should be thick but pourable.",
+      "For the tempering, heat the oil (and ghee if using) in a small pan, add the panch phoron, dried red chilli and bay leaf and let them crackle for 10-15 seconds.",
+      "Pour the tempering over the dalma, stir in the bhaja masala, and simmer 2 minutes.",
+      "Finish with coriander and the grated coconut if using."
+    ],
+    "tips": [
+      "Add the vegetables after the dal is cooked, not with it, or the pumpkin and banana dissolve.",
+      "Bhaja masala is cumin and dried red chilli dry-roasted and ground - it is what makes dalma taste Odia."
+    ]
+  },
+  {
+    "id": "santula",
+    "name": "Santula",
+    "aliases": [
+      "santula",
+      "odia santula",
+      "oriya santula",
+      "santula odia style",
+      "odisha santula",
+      "santula tarkari",
+      "odia mixed vegetable santula"
+    ],
+    "cuisine": "Odia",
+    "type": "gravy",
+    "vegan": true,
+    "difficulty": "easy",
+    "prepMinutes": 15,
+    "cookMinutes": 20,
+    "servesWith": "rice and dal",
+    "ingredients": [
+      {
+        "item": "potato",
+        "produce": "potato",
+        "gramsPerServing": 50,
+        "prep": "peeled and cut into 1-inch cubes",
+        "role": "main"
+      },
+      {
+        "item": "brinjal",
+        "produce": "brinjal",
+        "gramsPerServing": 40,
+        "prep": "cut into 1-inch cubes",
+        "role": "main"
+      },
+      {
+        "item": "red pumpkin",
+        "produce": "pumpkin",
+        "gramsPerServing": 40,
+        "prep": "peeled and cut into 1-inch cubes",
+        "role": "main"
+      },
+      {
+        "item": "raw banana",
+        "produce": "raw banana",
+        "gramsPerServing": 40,
+        "prep": "peeled and cut into 1-inch cubes, kept in water",
+        "role": "main"
+      },
+      {
+        "item": "french beans",
+        "produce": "french beans",
+        "gramsPerServing": 30,
+        "prep": "cut into 1-inch pieces",
+        "role": "main"
+      },
+      {
+        "item": "tomato",
+        "produce": "tomato",
+        "gramsPerServing": 30,
+        "prep": "chopped",
+        "role": "aromatic"
+      },
+      {
+        "item": "green chilli",
+        "produce": "green chilli",
+        "gramsPerServing": 3,
+        "prep": "slit",
+        "role": "aromatic"
+      },
+      {
+        "item": "garlic",
+        "produce": "garlic",
+        "gramsPerServing": 3,
+        "prep": "crushed",
+        "role": "aromatic"
+      },
+      {
+        "item": "turmeric powder",
+        "pantry": true,
+        "qtyPerServing": 0.25,
+        "unit": "tsp"
+      },
+      {
+        "item": "oil",
+        "pantry": true,
+        "qtyPerServing": 1,
+        "unit": "tsp"
+      },
+      {
+        "item": "panch phoron",
+        "pantry": true,
+        "qtyPerServing": 0.25,
+        "unit": "tsp"
+      },
+      {
+        "item": "dried red chilli",
+        "pantry": true,
+        "qtyPerServing": 0.5,
+        "unit": "pc"
+      },
+      {
+        "item": "salt",
+        "pantry": true,
+        "qtyPerServing": null,
+        "unit": "to taste"
+      }
+    ],
+    "steps": [
+      "Put the potato, brinjal, pumpkin, raw banana and beans in a pan with the turmeric, salt and 3/4 cup water.",
+      "Bring to a boil, cover and simmer 10-12 minutes until every vegetable is just tender; most of the water should be absorbed.",
+      "Add the tomato and green chilli and simmer 2 more minutes.",
+      "In a small pan heat the oil, add the panch phoron and dried red chilli, and when they crackle add the garlic and fry until light golden.",
+      "Pour the tempering over the vegetables, stir gently without mashing, and simmer 1 minute."
+    ],
+    "tips": [
+      "Santula is meant to be mild and light - it is the everyday, low-oil Odia vegetable dish, so resist adding more spice.",
+      "Cut every vegetable to the same size so they finish together."
+    ]
   }
 ]

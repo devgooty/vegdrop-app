@@ -110,6 +110,16 @@ export async function speak(text, language, { owner = null } = {}) {
     const utterance = new window.SpeechSynthesisUtterance(sentence);
     utterance.lang = locale;
     const voice = pickVoice(locale);
+    /* Once the voices HAVE loaded, none for this language means the engine
+       would read the sentence with its default voice — an English voice
+       spelling out Tamil letters, or nothing. Say which it was, the same
+       reason the native plugin gives, so the screen can tell the shopper to
+       install the voice rather than leave them listening to noise. An empty
+       list means "not loaded yet", which is still not evidence of anything. */
+    const loaded = (engine.getVoices?.() || []).length > 0;
+    if (!voice && loaded && !locale.startsWith('en')) {
+      return { spoken: false, reason: 'language-unavailable' };
+    }
     if (voice) utterance.voice = voice;
     engine.speak(utterance);
     return { spoken: true, reason: null };

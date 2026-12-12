@@ -318,9 +318,14 @@ test('a confirm only settles the preview it answers', async () => {
   // A real document: placing an order calls methods on it.
   const { user } = await createUser({ role: 'customer' });
 
+  /* A preview the customer has NOT had put in the cart — what the model path
+     builds when it suggests a basket unasked. "order …" in the local router now
+     fills the cart and revokes its preview (agentAutoCart.test.js), so these
+     previews are built through the tool directly. */
+  const suggest = () => tools.proposeOrderTool(user, { recipeId: 'aloo-gobi', servings: 2, paymentMethod: 'cod' });
   await ask('aloo gobi', user);
-  const preview = await runLocalTurn(user, [{ role: 'user', content: 'order missing ingredients' }], ctx);
-  assert.ok(preview.proposedOrder?.proposalId, preview.reply);
+  const preview = await suggest();
+  assert.ok(preview.proposalId);
 
   // The conversation moves on, and a later "yes" answers THAT, not the cart.
   await ask('palak paneer', user);
@@ -328,15 +333,15 @@ test('a confirm only settles the preview it answers', async () => {
   assert.equal(await Order.countDocuments({}), 0, `"yes" placed a stale order: ${stale.reply}`);
 
   // Cancelling revokes it on the server too.
-  const again = await runLocalTurn(user, [{ role: 'user', content: 'order missing ingredients' }], ctx);
-  assert.ok(again.proposedOrder?.proposalId);
+  const again = await suggest();
+  assert.ok(again.proposalId);
   await runLocalTurn(user, [{ role: 'user', content: 'cancel' }], ctx);
   await runLocalTurn(user, [{ role: 'user', content: 'yes' }], ctx);
   assert.equal(await Order.countDocuments({}), 0, 'a cancelled preview was still placed');
 
   // An immediate confirm does place it.
-  const live = await runLocalTurn(user, [{ role: 'user', content: 'order missing ingredients' }], ctx);
-  assert.ok(live.proposedOrder?.proposalId);
+  const live = await suggest();
+  assert.ok(live.proposalId);
   const placed = await runLocalTurn(user, [{ role: 'user', content: 'confirm' }], ctx);
   assert.match(placed.reply, /Order placed/, placed.reply);
   assert.equal(await Order.countDocuments({}), 1);
@@ -467,7 +472,8 @@ test('"order missing ingredients" leaves out what the customer said they have', 
   await ask('I have potato and cauliflower', user);
   await ask('1', user);
   const res = await ask('order missing ingredients', user);
-  assert.ok(res.proposedOrder?.proposalId, res.reply);
+  // Asked to order, so it goes to the cart rather than waiting for a confirm.
+  assert.equal(res.proposedOrder?.cartAction, 'added_to_cart', res.reply);
   const ordered = res.proposedOrder.lines.filter((l) => l.productId).map((l) => l.name);
   assert.ok(!ordered.some((n) => /potato|cauliflower/i.test(n)), `ordered what they have: ${ordered}`);
   assert.ok(ordered.some((n) => /tomato/i.test(n)), `did not order tomato: ${ordered}`);
@@ -513,4 +519,71 @@ test('blind customer messages: the bar the router must clear', async () => {
   assert.ok(tally.dishExact / tally.dishTotal >= 0.95, `dish exact ${tally.dishExact}/${tally.dishTotal}; misses: ${tally.dishMiss}`);
   assert.ok((tally.dishExact + tally.dishListed) / tally.dishTotal >= 0.98, `dish found ${tally.dishExact + tally.dishListed}/${tally.dishTotal}`);
   assert.ok(tally.otherPass / tally.otherTotal >= 0.95, `other intents ${tally.otherPass}/${tally.otherTotal}: ${tally.otherFail.join(' | ')}`);
+});
+
+/* ------------------------------------------- 4. messages in Indian scripts */
+
+/**
+ * The same bar, for text in Telugu, Hindi, Tamil, Kannada, Malayalam and
+ * Punjabi letters — what the mic returns when its language is set. Every one
+ * of these used to get "I can only read English letters". The fixture was
+ * written before `romanize.js` and is not edited to fit it.
+ */
+test('messages in Indian scripts reach the right dish or vegetables', async () => {
+  const cases = require('./fixtures/agentEvalsScripts.json').cases;
+  const wrong = [];
+  const missed = [];
+  let exact = 0;
+  let dishes = 0;
+  for (const c of cases) {
+    const res = await ask(c.text);
+    assert.ok(!/English letters/.test(res.reply), `still refused: ${c.text}`);
+    const card = recipeCard(res);
+    if (c.intent === 'unknown_dish') {
+      if (card) wrong.push(`${c.text} → ${card.id} (not in the book)`);
+      continue;
+    }
+    if (c.intent === 'dish') {
+      const want = c.anyOf || [c.recipeId];
+      dishes += 1;
+      if (card) (want.includes(card.id) ? (exact += 1) : wrong.push(`${c.text} → ${card.id}`));
+      else if (!matchIds(res).some((id) => want.includes(id))) missed.push(`${c.text} → ${res.reply.split('\n')[0].slice(0, 50)}`);
+      continue;
+    }
+    // "have": the vegetables named must be the ones heard.
+    const heard = recipes.extractVegetables(require('../services/agent/romanize').romanizeForRouter(c.text));
+    for (const veg of c.vegetables) if (!heard.includes(veg)) missed.push(`${c.text} → heard ${heard.join(',')}`);
+  }
+  assert.deepEqual(wrong, [], 'confidently answered with the wrong dish');
+  assert.ok(exact / dishes >= 0.95, `dish exact ${exact}/${dishes}; missed: ${missed.join(' | ')}`);
+  assert.ok(missed.length <= 2, `missed: ${missed.join(' | ')}`);
+});
+
+/**
+ * The regional dishes (Bengali, Gujarati, Maharashtrian, Kerala, Odia) are
+ * reachable by their own names, in English letters and in their own script.
+ * Same author as the recipes, so every case must land — this pins reaching
+ * them, it does not measure accuracy on unseen phrasing.
+ */
+test('regional dishes are reached by their own names, in any script', async () => {
+  const misses = [];
+  for (const c of require('./fixtures/agentEvalsRegional.json').cases) {
+    const card = recipeCard(await ask(c.text));
+    if (!card || card.id !== c.recipeId) misses.push(`${c.text} → ${card ? card.id : 'no recipe'}`);
+  }
+  assert.deepEqual(misses, []);
+});
+
+test('romanizing leaves Latin text exactly as typed', () => {
+  const { romanizeForRouter } = require('../services/agent/romanize');
+  for (const text of ['karela fry kaise banaye', 'I have potato & cauliflower!', 'order 2 kg tomato', '']) {
+    assert.equal(romanizeForRouter(text), text);
+  }
+  // Mixed: only the Indian-script words change.
+  assert.equal(romanizeForRouter('order టమాటా 2 kg'), 'order tamata 2 kg');
+});
+
+test('a script the router cannot read is told so, not told it sent nothing', async () => {
+  const res = await ask('番茄炒蛋');
+  assert.match(res.reply, /Indian scripts/);
 });

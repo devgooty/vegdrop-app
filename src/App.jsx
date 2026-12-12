@@ -2263,7 +2263,30 @@ export default function App() {
       });
     }
 
-    return { added, missing: [...new Set(missing.filter(Boolean))] };
+    /*
+      Take back exactly what this call put in, and nothing else.
+
+      The helper can now fill the cart without a tap (when the customer asked
+      it to order), so a misheard word must be one tap to reverse. It
+      subtracts the packs it added rather than restoring a snapshot: a
+      snapshot would also erase anything the shopper changed in between.
+    */
+    const undo = () => {
+      if (resolved.length === 0) return;
+      const setTargetCart = shoppingMode === 'scheduled' ? setScheduledCartItems : setCartItems;
+      setTargetCart((prev) => {
+        let next = prev;
+        for (const { product, quantity } of resolved) {
+          const key = cartLineKeyOf(product);
+          next = next
+            .map((item) => (cartLineKeyOf(item) === key ? { ...item, quantity: item.quantity - quantity } : item))
+            .filter((item) => item.quantity > 0);
+        }
+        return next;
+      });
+    };
+
+    return { added, missing: [...new Set(missing.filter(Boolean))], undo };
   }, [browseProducts, shoppingMode, setCartItems, setScheduledCartItems, language]);
 
   /**

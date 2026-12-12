@@ -8,6 +8,7 @@ const { agentChatLimiter } = require('../middleware/rateLimit');
 const { runTurn } = require('../services/agent/runTurn');
 const tools = require('../services/agent/tools');
 const { classifySpoken } = require('../services/agent/voiceIntent');
+const { ANSWER_LANGUAGE_CODES } = require('../services/agent/languages');
 
 const router = express.Router();
 
@@ -42,6 +43,7 @@ router.post(
             shopId: fields.objectId.optional(),
             address: z.string().max(500).optional(),
             paymentMethod: z.enum(['cod', 'wallet']).optional(),
+            language: z.enum(ANSWER_LANGUAGE_CODES).optional(),
             lat: z.number().min(-90).max(90).optional(),
             lng: z.number().min(-180).max(180).optional(),
           })
