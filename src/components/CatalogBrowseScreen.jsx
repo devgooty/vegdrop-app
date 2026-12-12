@@ -189,7 +189,7 @@ export default function CatalogBrowseScreen({
                       )}
                     </div>
                     {item.weight && (
-                      <span className="absolute bottom-1 right-1 bg-[#FFFDF9]/95 backdrop-blur-xs px-1.5 py-0.5 rounded-md text-[10px] font-bold text-[#2D2A26] border border-[#E0D9C8]">
+                      <span className="absolute bottom-1 right-1 bg-[#FFFDF9]/95 px-1.5 py-0.5 rounded-md text-[10px] font-bold text-[#2D2A26] border border-[#E0D9C8]">
                         {item.weight}
                       </span>
                     )}

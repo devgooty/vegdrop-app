@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef } from 'react';
 import Header from './components/Header';
 import HomeHeroBanner, { DEFAULT_HERO_ACCENT } from './components/HomeHeroBanner';
 import Categories from './components/Categories';
@@ -577,7 +577,39 @@ export default function App() {
    * header picks it up by inheritance, so neither component has to know the
    * other exists.
    */
-  const [heroAccent, setHeroAccent] = useState(DEFAULT_HERO_ACCENT);
+  //
+  // Two choices here, both measured at 6x CPU throttle on the idle home screen,
+  // where the carousel reports a new accent every 5 s with nobody touching it:
+  //
+  // - Not state. As state it re-rendered the whole of App -- the entire home
+  //   screen, ~1,600 elements -- to change one custom property.
+  // - Not on the shell. A custom property set on an ancestor is inherited by
+  //   every element under it, so changing it there made the browser recompute
+  //   style for the whole page: ~450 ms of style recalculation per 10 s idle.
+  //   Only `.vd-glass-header` reads it, so it is written onto the header(s)
+  //   directly and invalidates nothing else.
+  //
+  // The layout effect re-applies the last accent after every render, so a
+  // header that remounts (search opening, a tab change) picks the tint back up
+  // instead of falling back to cream until the next card change. Writing an
+  // unchanged value is a no-op for the browser.
+  const shellRef = useRef(null);
+  const heroAccentRef = useRef(DEFAULT_HERO_ACCENT.header);
+  const applyHeroAccent = useCallback(() => {
+    shellRef.current?.querySelectorAll('.vd-glass-header').forEach((header) => {
+      header.style.setProperty('--vd-hero-accent', heroAccentRef.current);
+    });
+  }, []);
+  const setHeroAccent = useCallback(
+    (accent) => {
+      heroAccentRef.current = accent.header;
+      applyHeroAccent();
+    },
+    [applyHeroAccent]
+  );
+  useLayoutEffect(() => {
+    applyHeroAccent();
+  });
 
   /**
    * A session that belongs to another app goes to that app. Any tab, always.
@@ -2586,7 +2618,7 @@ export default function App() {
               'h-dvh overflow-hidden justify-start pb-[calc(5.75rem+env(safe-area-inset-bottom,0px))]'
             : 'min-h-screen justify-between pb-[calc(5.75rem+env(safe-area-inset-bottom,0px))]'
       }`}
-      style={{ '--vd-hero-accent': heroAccent.header }}
+      ref={shellRef}
     >
       
       {/* FLY TO CART ITEM ANIMATION OVERLAY */}

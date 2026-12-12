@@ -20,6 +20,8 @@ import { unitsOf } from '../services/packs';
 
 const ROW_COUNT = 4;
 const AUTO_MS = 5000;
+/** Share of a card that must be inside the track for it to count as the centred one. */
+const ACTIVE_RATIO = 0.55;
 
 function heroPhoto(id) {
   return `https://images.unsplash.com/photo-${id}?w=700&h=500&fit=crop&auto=format&q=70`;
@@ -381,13 +383,11 @@ export default function HomeHeroBanner({
   const resumeTimer = useRef(0);
   const activeRef = useRef(0);
   /**
-   * The index syncActive last vibrated for — written synchronously, unlike
-   * `active` state. A hard flick fires two native `scroll` events at the same
-   * settled position (the instant jump, then the browser's own snap
-   * correction), and both schedule a rAF call to syncActive before React has
-   * committed the first one's setState — so comparing against the `prev`
-   * argument of a functional setActive update saw the same stale value twice
-   * and buzzed twice for one card change. A ref has no commit to wait for.
+   * The card index last buzzed for — a ref rather than `active` state, because
+   * a hard flick can report the same card twice (the instant jump, then the
+   * browser's snap correction) before React has committed the first update,
+   * and comparing against state saw the stale value both times and buzzed
+   * twice for one card change.
    */
   const lastVibratedRef = useRef(0);
   const [active, setActive] = useState(0);
@@ -421,38 +421,52 @@ export default function HomeHeroBanner({
 
   useEffect(() => () => onAccentChange?.(DEFAULT_HERO_ACCENT), [onAccentChange]);
 
-  const syncActive = useCallback(() => {
+  /**
+   * Which card is centred, reported by the browser rather than measured here.
+   *
+   * This used to be a scroll handler that, on every animation frame of a
+   * slide, read `offsetLeft`/`offsetWidth` of every card to find the one
+   * nearest the middle. Each read forces a layout of the whole document, so a
+   * single auto-advance -- every 5 s, on a screen nobody is touching -- cost a
+   * full-page layout per frame for the length of the smooth scroll. Profiled
+   * at 6x CPU throttle it was the single largest cost of the idle home screen,
+   * and the lag reported on low-end phones. An IntersectionObserver computes
+   * the same answer off the main thread's critical path and calls back only
+   * when a card crosses the line, so the scroll itself costs nothing here.
+   *
+   * A card counts as centred once ACTIVE_RATIO of it is inside the track. Cards
+   * are 94% of the track's width, so at most one can pass that at a time, and
+   * the switch lands just past the midpoint of a swipe -- where the eye and
+   * the finger already agree the card has changed.
+   */
+  useEffect(() => {
     const track = trackRef.current;
-    if (!track) return;
-    const mid = track.scrollLeft + track.clientWidth / 2;
-    let nearest = 0;
-    let best = Infinity;
-    for (let i = 0; i < track.children.length; i += 1) {
-      const child = track.children[i];
-      const centre = child.offsetLeft + child.offsetWidth / 2;
-      const gap = Math.abs(centre - mid);
-      if (gap < best) {
-        best = gap;
-        nearest = i;
-      }
-    }
-    // A single buzz the moment the midpoint crosses into a new card — not on
-    // every scroll frame, which would turn one swipe into a rattle, and not
-    // only once the snap has fully settled, which would feel late against
-    // when the eye and the finger already agree the card has changed.
-    if (nearest !== lastVibratedRef.current) {
-      vibrateOnce();
-      lastVibratedRef.current = nearest;
-    }
-    setActive(nearest);
-  }, []);
-
-  const frame = useRef(0);
-  const handleScroll = () => {
-    cancelAnimationFrame(frame.current);
-    frame.current = requestAnimationFrame(syncActive);
-  };
-  useEffect(() => () => cancelAnimationFrame(frame.current), []);
+    if (!track || typeof IntersectionObserver === 'undefined') return undefined;
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.intersectionRatio < ACTIVE_RATIO) continue;
+          const nearest = Array.prototype.indexOf.call(track.children, entry.target);
+          if (nearest < 0) continue;
+          // One buzz per card change, and only for a change the shopper made.
+          // The auto-advance moves the same track, so the phone used to buzz
+          // every 5 s with nobody touching it. `pausedRef` is set by every
+          // touch, hover and page scroll, and is false exactly when the
+          // auto-advance is what is moving the track. The ref, not `active`,
+          // is compared because a hard flick can report the same card twice
+          // before React commits the first update.
+          if (nearest !== lastVibratedRef.current) {
+            if (pausedRef.current) vibrateOnce();
+            lastVibratedRef.current = nearest;
+          }
+          setActive(nearest);
+        }
+      },
+      { root: track, threshold: [ACTIVE_RATIO] }
+    );
+    Array.from(track.children).forEach((child) => io.observe(child));
+    return () => io.disconnect();
+  }, [cards]);
 
   const scrollToCard = useCallback((index) => {
     const track = trackRef.current;
@@ -504,8 +518,8 @@ export default function HomeHeroBanner({
    *
    * Advancing is not cheap, and not because of anything in this component:
    * `scrollToCard` reads `offsetLeft`/`offsetWidth` to centre the next card,
-   * and `syncActive` reads geometry again once the re-render has dirtied
-   * layout, so one auto-advance forces two full-document layouts. Measured on
+   * and the centred card used to be found by reading geometry again on every
+   * scroll frame (it is now an IntersectionObserver, which reads nothing). Measured on
    * the customer home screen at ~45ms each — reading `scrollLeft` on its own
    * costs the same, so this is the price of laying the page out, not of the
    * loop, and caching the card offsets would save nothing.
@@ -601,7 +615,6 @@ export default function HomeHeroBanner({
       */}
       <div
         ref={trackRef}
-        onScroll={handleScroll}
         className="vd-hero-track flex gap-3 overflow-x-auto snap-x snap-mandatory px-4 pb-2 items-stretch"
       >
         {cards.map((card, idx) => {

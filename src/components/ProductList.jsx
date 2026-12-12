@@ -159,7 +159,7 @@ function ProductCard({
 
             {/* Quick View Hover Indicator Overlay */}
             <div className="absolute inset-0 bg-black/25 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity duration-200">
-              <span className="bg-white/90 backdrop-blur-xs text-[#1B4D3E] font-bold text-[11.5px] px-2 py-1 rounded-full flex items-center gap-1 shadow-md border border-[#E5DFD1]">
+              <span className="bg-white/90 text-[#1B4D3E] font-bold text-[11.5px] px-2 py-1 rounded-full flex items-center gap-1 shadow-md border border-[#E5DFD1]">
                 <Eye className="w-3.5 h-3.5" />
                 {t('list.quickView')}
               </span>
@@ -180,7 +180,7 @@ function ProductCard({
             </span>
           )}
           
-          <div className="absolute bottom-1.5 right-1.5 bg-[#FFFDF9]/95 backdrop-blur-xs px-1.5 py-0.5 rounded-md text-[11.5px] font-bold text-[#2D2A26] flex items-center gap-0.5 border border-[#E0D9C8] shadow-xs">
+          <div className="absolute bottom-1.5 right-1.5 bg-[#FFFDF9]/95 px-1.5 py-0.5 rounded-md text-[11.5px] font-bold text-[#2D2A26] flex items-center gap-0.5 border border-[#E0D9C8] shadow-xs">
             <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
             <span>{item.rating}</span>
           </div>
