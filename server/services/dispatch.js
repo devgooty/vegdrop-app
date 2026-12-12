@@ -79,18 +79,20 @@ function activeJobsFilter(riderId) {
  * Conditional on `busy`, so it never turns an `offline` rider on, and
  * best-effort: a failure here must not fail the delivery or cancel that
  * called it. The worst case is the old bug for one rider until their next
- * finished job, not a lost order.
+ * finished job, not a lost order. Answers whether it released anyone.
  */
 async function releaseRiderIfIdle(riderId) {
-  if (!riderId) return;
+  if (!riderId) return false;
   try {
-    if ((await Order.countDocuments(activeJobsFilter(riderId))) > 0) return;
-    await User.updateOne(
+    if ((await Order.countDocuments(activeJobsFilter(riderId))) > 0) return false;
+    const res = await User.updateOne(
       { _id: objectId(riderId), 'rider.dutyStatus': 'busy' },
       { $set: { 'rider.dutyStatus': 'online' } }
     );
+    return (res?.modifiedCount ?? 0) > 0;
   } catch (err) {
     console.warn(`[dispatch] could not release rider ${riderId}: ${err.message}`);
+    return false;
   }
 }
 

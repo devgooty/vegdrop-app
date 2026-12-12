@@ -625,3 +625,31 @@ test('cancelling an accepted shop order frees the rider', async () => {
   assert.equal(res.status, 200, JSON.stringify(res.body));
   assert.equal(await dutyOf(rider), 'online');
 });
+
+/**
+ * Shipping the release-on-delivery fix alone would not have freed a rider the
+ * bug had ALREADY caught: a busy rider is offered nothing, so they never get
+ * the delivery whose completion would release them. The boot migration does.
+ */
+test('the boot migration frees riders stuck busy with no job, and only them', async () => {
+  const { migrateStuckBusyRiders } = require('../db/migrations');
+  const shop = await seedShop();
+
+  const stuck = await seedOnlineRider();
+  await User.updateOne({ _id: stuck.user._id }, { $set: { 'rider.dutyStatus': 'busy' } });
+
+  const working = await seedOnlineRider();
+  await preparedAndAccepted({ shop, rider: working });
+
+  const off = await seedOnlineRider();
+  await User.updateOne({ _id: off.user._id }, { $set: { 'rider.dutyStatus': 'offline' } });
+
+  const { released } = await migrateStuckBusyRiders();
+  assert.equal(released, 1);
+  assert.equal(await dutyOf(stuck), 'online');
+  assert.equal(await dutyOf(working), 'busy');
+  assert.equal(await dutyOf(off), 'offline');
+
+  // Idempotent: a second boot finds nobody.
+  assert.equal((await migrateStuckBusyRiders()).released, 0);
+});

@@ -539,6 +539,32 @@ async function migrateDroppedPickupCode() {
   return { cleared: result?.modifiedCount ?? 0 };
 }
 
+/**
+ * Riders left `busy` by the shop-delivery bug (see activeJobsFilter in
+ * services/dispatch.js).
+ *
+ * The fix releases a rider when they finish a job, but a rider already stuck
+ * has no job left to finish: dispatch offers work to `online` riders only, so
+ * they would never be offered the delivery whose completion would free them.
+ * Shipping the fix alone would have left every rider the bug had already
+ * caught exactly where they were.
+ *
+ * Each rider is released through releaseRiderIfIdle, so one still carrying an
+ * order stays busy, and only `busy` ever becomes `online`, never `offline`.
+ * Idempotent: once nobody is stuck, there is nobody to find.
+ */
+async function migrateStuckBusyRiders() {
+  const User = require('../models/User');
+  const { releaseRiderIfIdle } = require('../services/dispatch');
+
+  const busy = await User.find({ role: 'delivery', 'rider.dutyStatus': 'busy' }).select('_id').lean();
+  let released = 0;
+  for (const { _id } of busy) {
+    if (await releaseRiderIfIdle(_id)) released += 1;
+  }
+  return { released };
+}
+
 async function runMigrations() {
   const started = Date.now();
   let ok = true;
@@ -679,6 +705,17 @@ async function runMigrations() {
     ok = false;
   }
 
+  try {
+    const { released } = await migrateStuckBusyRiders();
+
+    if (released > 0) {
+      console.info(`[db] migration: put ${released} rider(s) stuck busy with no job back on duty`);
+    }
+  } catch (err) {
+    console.error(`[db] migration (stuck busy riders) failed: ${err?.message}`);
+    ok = false;
+  }
+
   console.info(`[db] migrations ready (${Date.now() - started}ms)`);
   return { ok };
 }
@@ -686,6 +723,7 @@ async function runMigrations() {
 module.exports = {
   runMigrations,
   migrateDroppedPickupCode,
+  migrateStuckBusyRiders,
   migrateStallApproval,
   migrateRiderApproval,
   migrateUserContactIndexes,
