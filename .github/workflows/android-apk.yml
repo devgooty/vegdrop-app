@@ -8,7 +8,8 @@
 # open a connection to services.gradle.org at all.
 #
 # A runner has all three and keeps them warm. Run it from the Actions tab and
-# download `vegdrop-debug-apk`.
+# download `vegdrop-customer-debug-apk`, `vegdrop-shopkeeper-debug-apk`
+# or `vegdrop-delivery-debug-apk`.
 #
 # DEBUG signing, deliberately: it installs by sideload for testing and nothing
 # more. A release build needs an upload key, which belongs in repository
@@ -72,10 +73,27 @@ jobs:
       - run: bash ./gradlew assembleDebug --no-daemon
         working-directory: android
 
+      # One artifact per app, so each can be downloaded and sideloaded on its
+      # own. assembleDebug above builds all three flavours (android/app/build.gradle).
       - uses: actions/upload-artifact@v4
         with:
-          name: vegdrop-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: vegdrop-customer-debug-apk
+          path: android/app/build/outputs/apk/customer/debug/app-customer-debug.apk
+          if-no-files-found: error
           # Long enough to still be there when someone comes back to a build
           # from a couple of weeks ago; short enough not to hoard binaries.
+          retention-days: 30
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vegdrop-shopkeeper-debug-apk
+          path: android/app/build/outputs/apk/shopkeeper/debug/app-shopkeeper-debug.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vegdrop-delivery-debug-apk
+          path: android/app/build/outputs/apk/delivery/debug/app-delivery-debug.apk
+          if-no-files-found: error
           retention-days: 30

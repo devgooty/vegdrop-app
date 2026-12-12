@@ -16,6 +16,32 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    /*
+     * Three separate apps from one project: customer, shopkeeper, delivery.
+     *
+     * Each installs on its own (different applicationId), with its own name on
+     * the home screen, and all three load the same live site — see "Android
+     * app" in CLAUDE.md for why it is the live site and not the bundled dist/.
+     * What differs is where the site starts: generateShellCapConfigs, below.
+     *
+     * customer keeps com.vegdrop.app, so phones that already have VegDrop
+     * update in place instead of getting a second icon.
+     */
+    flavorDimensions = ["role"]
+    productFlavors {
+        customer {
+            dimension "role"
+            applicationId "com.vegdrop.app"
+        }
+        shopkeeper {
+            dimension "role"
+            applicationId "com.vegdrop.shopkeeper"
+        }
+        delivery {
+            dimension "role"
+            applicationId "com.vegdrop.delivery"
+        }
+    }
     buildTypes {
         release {
             minifyEnabled false
@@ -44,6 +70,50 @@ dependencies {
 }
 
 apply from: 'capacitor.build.gradle'
+
+/*
+ * Where each flavour's copy of the site starts.
+ *
+ * Capacitor reads assets/capacitor.config.json, which `cap sync` writes into
+ * src/main. The shop and rider flavours get their own copy of that file with
+ * server.appStartPath added, generated here from the synced one rather than
+ * kept by hand, so allowNavigation, server.url and the rest can never drift
+ * between the three apps. A flavour's assets override main's, so its copy wins.
+ *
+ * `?shell=` pins the app (src/lib/appShell.js); the hash only picks the first
+ * screen. The customer flavour gets no copy and behaves exactly as before.
+ */
+def shellStartPaths = [
+    shopkeeper: '/?shell=shopkeeper#/shopkeeper',
+    delivery  : '/?shell=delivery#/delivery',
+]
+def capConfigOut = layout.buildDirectory.dir('generated/shellCapConfig')
+shellStartPaths.each { flavor, startPath ->
+    android.sourceSets.getByName(flavor).assets.srcDirs += [capConfigOut.get().dir(flavor).asFile]
+}
+
+def generateShellCapConfigs = tasks.register('generateShellCapConfigs') {
+    def synced = file('src/main/assets/capacitor.config.json')
+    inputs.files(synced)
+    inputs.property('startPaths', shellStartPaths)
+    outputs.dir(capConfigOut)
+    doLast {
+        // Failing is the point: without this file the shop APK would quietly
+        // open the storefront.
+        if (!synced.exists()) {
+            throw new GradleException("${synced} is missing. Run `npx cap sync android` (or `npm run android:sync`) first.")
+        }
+        shellStartPaths.each { flavor, startPath ->
+            def config = new groovy.json.JsonSlurper().parse(synced)
+            if (config.server == null) config.server = [:]
+            config.server.appStartPath = startPath
+            def out = capConfigOut.get().file("${flavor}/capacitor.config.json").asFile
+            out.parentFile.mkdirs()
+            out.text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(config))
+        }
+    }
+}
+tasks.named('preBuild').configure { dependsOn generateShellCapConfigs }
 
 try {
     def servicesJSON = file('google-services.json')
