@@ -12,6 +12,7 @@ const { ApiError } = require('../middleware/errors');
 const { withTransaction } = require('../db/connect');
 const wallet = require('./wallet');
 const sourcing = require('./sourcing');
+const config = require('../config/env');
 
 /**
  * Placing an order, in one place.
@@ -159,6 +160,28 @@ async function placeOrder({ user, items, address, paymentMethod, marketId, shopI
   /** The market's price when buying from a market; the catalog price otherwise. */
   const unitPriceFor = (product) =>
     marketPrices ? marketPrices.get(String(product._id)) : product.pricePaise;
+
+  /**
+   * Minimum basket, checked on the prices this order will actually be charged
+   * (the market's sheet or the catalog) and before any stock is claimed, so a
+   * refusal changes nothing. Items only: the delivery fee is not the seller's
+   * sale, and counting it would let a ₹25 fee carry a ₹5 basket over the line.
+   */
+  const minOrderPaise = config.commerce.minOrderPaise;
+  if (minOrderPaise > 0) {
+    const basketPaise = products.reduce(
+      (sum, p) => sum + unitPriceFor(p) * quantities.get(p._id.toHexString()),
+      0
+    );
+    if (basketPaise < minOrderPaise) {
+      throw new ApiError(
+        400,
+        `The minimum order is ₹${(minOrderPaise / 100).toFixed(0)}. Add a little more to your basket.`,
+        'BELOW_MINIMUM_ORDER',
+        [{ field: 'items', message: `Basket is ₹${(basketPaise / 100).toFixed(2)}.` }]
+      );
+    }
+  }
 
   const order = await withTransaction(async (session) => {
     const lines = [];

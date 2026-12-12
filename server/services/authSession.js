@@ -157,6 +157,10 @@ function pickPreferred(docs, roles) {
 function featureFlags() {
   return {
     scheduledOrders: !config.scheduledOrdersLocked,
+    // Values, not switches: read with getFeatureValue on the client. Zero
+    // means the rule is off, and the server enforces it either way.
+    minOrderPaise: config.commerce.minOrderPaise,
+    referralRewardPaise: config.commerce.referralRewardPaise,
   };
 }
 

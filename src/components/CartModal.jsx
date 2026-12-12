@@ -4,6 +4,7 @@ import { savedCustomerAddress } from '../services/address';
 import { cartItemCount } from '../services/cart';
 import { useLanguage } from '../i18n/LanguageContext';
 import { productName } from '../i18n/catalog';
+import { getFeatureValue } from '../services/apiClient';
 
 /**
  * Delivery pricing, mirrored from server/routes/orders.js.
@@ -30,7 +31,7 @@ const FREE_DELIVERY_THRESHOLD = 300;
  */
 const SHEET_BG = '#F7F4ED';
 
-export default function CartModal({ isOpen, onClose, cartItems, onUpdateQuantity, onCheckout, walletBalance = 0, onSelectProduct, blockedReason = null, codOnly = false }) {
+export default function CartModal({ isOpen, onClose, cartItems, onUpdateQuantity, onCheckout, walletBalance = 0, onSelectProduct, blockedReason: externalBlockedReason = null, codOnly = false }) {
   const { t, language } = useLanguage();
   const [placed, setPlaced] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState('COD'); // 'PhonePe' | 'Google Pay' | 'Paytm' | 'COD' | 'VegWallet'
@@ -118,6 +119,20 @@ export default function CartModal({ isOpen, onClose, cartItems, onUpdateQuantity
   const total = cartItems.reduce((acc, item) => acc + item.price * item.quantity, 0);
   const deliveryFee = total > 0 && total < FREE_DELIVERY_THRESHOLD ? DELIVERY_FEE : 0;
   const grandTotal = total + deliveryFee;
+
+  /**
+   * The minimum basket the server will accept (MIN_ORDER_PAISE; 0 = none).
+   * Items only, like the server's check, so the delivery fee cannot carry a
+   * small basket over the line. The server refuses regardless; this only says
+   * so before the shopper taps Place order.
+   */
+  const minOrder = getFeatureValue('minOrderPaise') / 100;
+  const belowMinimum = minOrder > 0 && total > 0 && total < minOrder;
+  const blockedReason =
+    externalBlockedReason ||
+    (belowMinimum
+      ? t('checkout.belowMinimum', { min: Math.round(minOrder), more: Math.ceil(minOrder - total) })
+      : null);
   const savedAddress = savedCustomerAddress();
 
   /**

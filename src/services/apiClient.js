@@ -65,6 +65,12 @@ export function isFeatureEnabled(name) {
   return features[name] === true;
 }
 
+/** A number the server sent with the session (minimum order, rewards); 0 if unknown. */
+export function getFeatureValue(name) {
+  const v = features[name];
+  return typeof v === 'number' && Number.isFinite(v) ? v : 0;
+}
+
 export function getAccessToken() {
   return accessToken;
 }

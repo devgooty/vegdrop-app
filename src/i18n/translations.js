@@ -1876,6 +1876,11 @@ const STRINGS = {
     hi: 'इस ऑर्डर के लिए बाज़ार चुनने से पहले हमें आपका डिलीवरी पता चाहिए। दुकान के ऊपर पता बार से इसे डालें।',
     te: 'ఈ ఆర్డర్‌కు మార్కెట్ ఎంచుకోవడానికి ముందు మీ డెలివరీ చిరునామా కావాలి. షాప్ పైన ఉన్న చిరునామా బార్ నుండి పెట్టండి.',
   },
+  'checkout.belowMinimum': {
+    en: 'The minimum order is ₹{min}. Add ₹{more} more to place it.',
+    hi: 'न्यूनतम ऑर्डर ₹{min} है। ऑर्डर करने के लिए ₹{more} और जोड़ें।',
+    te: 'కనీస ఆర్డర్ ₹{min}. ఆర్డర్ చేయడానికి ఇంకా ₹{more} జోడించండి.',
+  },
   'checkout.needStreetAddress': {
     en: 'Add the street address the rider should deliver to. Tap the address bar at the top of the shop.',
     hi: 'वह पता डालें जहाँ राइडर को डिलीवरी करनी है। दुकान के ऊपर पता बार पर टैप करें।',

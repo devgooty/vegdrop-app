@@ -890,6 +890,20 @@ const config = Object.freeze({
    * wrong — a complaint, a refund, a chargeback — and money already paid out is
    * far harder to claw back than money not yet released.
    */
+  /**
+   * Storefront rules an operator sets per deployment. Each one is OFF at zero,
+   * so a host that never sets them behaves exactly as before.
+   *
+   * - minOrderPaise: the smallest basket (items only, before the delivery fee)
+   *   checkout will accept. Below it a rider's trip costs more than the order.
+   * - referralRewardPaise: wallet credit to BOTH people once the new customer's
+   *   first order is delivered. Platform money, so it is never on by default.
+   */
+  commerce: Object.freeze({
+    minOrderPaise: int('MIN_ORDER_PAISE', 0),
+    referralRewardPaise: int('REFERRAL_REWARD_PAISE', 0),
+  }),
+
   settlement: Object.freeze({
     holdHours: int('STALL_SETTLEMENT_HOLD_HOURS', 24),
 
