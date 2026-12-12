@@ -544,6 +544,11 @@ async function seedDemoOrdersAndData() {
           // This read `!== 'Placed'` — a status ORDER_STATUSES has never had, so
           // the test was vacuously true and every demo order carried a rider.
           assignedTo: cfg.status === 'Pending' ? null : rider?._id || null,
+          // An assigned demo order is one the rider already took. Without this
+          // the rider app reads every one of them, Delivered included, as a
+          // fresh offer and rings "New pickup — accept or decline" for jobs
+          // that exist nowhere it can accept them.
+          riderAcceptedAt: cfg.status === 'Pending' || !rider ? null : orderTime,
           createdAt: orderTime,
           updatedAt: orderTime,
         };

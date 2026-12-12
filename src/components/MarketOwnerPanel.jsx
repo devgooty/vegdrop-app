@@ -347,14 +347,16 @@ export default function MarketOwnerPanel({ onExit }) {
               type="button"
               onClick={() => setTab(id)}
               aria-current={isActive ? 'page' : undefined}
-              className={`flex-1 min-w-[72px] py-2 px-2 rounded-xl flex items-center justify-center gap-1.5 text-[12.5px] font-bold transition-all cursor-pointer ${
+              className={`flex-none sm:flex-1 whitespace-nowrap py-2 px-3 rounded-xl flex items-center justify-center gap-1.5 text-[12.5px] font-bold transition-all cursor-pointer ${
                 isActive
                   ? 'bg-amber-900 text-white shadow-md'
                   : 'text-gray-500 hover:text-gray-900 hover:bg-gray-50'
               }`}
             >
               <Icon className="w-3.5 h-3.5 shrink-0" />
-              <span className="truncate">{label}</span>
+              {/* Whole words, and the row scrolls instead. Squeezed to fit, six
+                  tabs on a 360px phone read "Ove… Req… Cata…". */}
+              <span>{label}</span>
               {badge && (
                 <span
                   className={`px-1.5 rounded-full text-[11.5px] font-black ${
@@ -2788,7 +2790,9 @@ function Pill({ tone, children }) {
 function Metric({ label, value, tone }) {
   return (
     <div className="bg-black/20 p-2 rounded-xl backdrop-blur-xs">
-      <div className="text-[11.5px] text-amber-200 font-semibold uppercase tracking-wider truncate">
+      {/* No wide tracking: four uppercase labels in one row on a 360px phone
+          truncated to "TRADE… DELIVE… WAITI…" with it. */}
+      <div className="text-[10px] text-amber-200 font-semibold uppercase tracking-tight truncate">
         {label}
       </div>
       <div className={`text-base font-black truncate ${tone}`}>{value}</div>

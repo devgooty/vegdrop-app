@@ -187,7 +187,10 @@ export default function DeliveryApp() {
    */
   const seenOfferIds = useRef(new Set());
   useEffect(() => {
-    const pending = orders.filter((o) => o.assignedTo && !o.riderAccepted && o.status === 'Preparing');
+    // Same test DeliveryPanel uses for its Accept / Decline card (a shop order,
+    // Preparing, assigned, not yet accepted). Without the shop half the bell
+    // rang for orders that card never shows, so there was nothing to accept.
+    const pending = orders.filter((o) => o.shopId && o.assignedTo && !o.riderAccepted && o.status === 'Preparing');
     for (const order of pending) {
       const key = order.serverId || order.id;
       if (seenOfferIds.current.has(key)) continue;
