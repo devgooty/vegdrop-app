@@ -13,6 +13,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { startTestServer, stopTestServer, resetDatabase, verifyVendor } = require('./helpers');
+const mongoose = require('mongoose');
 const User = require('../models/User');
 const Order = require('../models/Order');
 const VendorKyc = require('../models/VendorKyc');
@@ -180,6 +181,28 @@ test('an account carrying an order is never deleted', async () => {
 
   assert.equal(tangles.orders, 1);
   assert.ok(entanglementTotal(tangles) > 0, 'and it blocks');
+});
+
+test('order entanglement counts only this account, and sees a live rider offer', async () => {
+  // The test above passed for the wrong reason: the rider-offer clause named
+  // `delivery.riderOffer.rider`, a path Order does not have. strictQuery
+  // dropped it to `{}`, which inside the $or matched EVERY order — so any
+  // account looked entangled once one order existed, and the single order in
+  // that test was counted whoever owned it. Two accounts, one order each,
+  // tells the difference.
+  await User.create(holder());
+  const dead = await User.create(claimant());
+  const other = new mongoose.Types.ObjectId();
+  await Order.collection.insertOne({ customer: other, orderNumber: 'VBTEST0000000002' });
+  await Order.collection.insertOne({
+    customer: other,
+    orderNumber: 'VBTEST0000000003',
+    fulfillment: { riderOffer: { rider: dead._id } },
+  });
+
+  const tangles = await findEntanglements(dead._id);
+  assert.equal(tangles.orders, 1, 'the offered order, and not the other one');
+  assert.equal((await findEntanglements(new mongoose.Types.ObjectId())).orders, 0);
 });
 
 test('a verified KYC blocks even with --with-abandoned-kyc', async () => {

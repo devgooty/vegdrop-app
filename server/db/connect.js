@@ -10,7 +10,7 @@ const config = require('../config/env');
  * instead of hanging until a timeout; the API surfaces 503 rather than stalling.
  */
 mongoose.set('bufferCommands', false);
-mongoose.set('strictQuery', true);
+mongoose.set('strictQuery', 'throw');
 
 // NOTE: `sanitizeFilter` is deliberately NOT enabled globally. It rewrites any
 // object-valued filter into an $eq comparison, which breaks legitimate operator

@@ -97,6 +97,8 @@ Every app except `#/admin` polls `GET /api/orders` every 5s and pauses while the
 
 The role checks in these components are **UX gates only**. The API authorizes every request independently, so bypassing one in the browser grants nothing.
 
+**Every `/api` route needs a session unless `test/routeAuthCoverage.test.js` lists it in `PUBLIC`.** The test walks the router the app actually builds and calls each route anonymously, so a route added without `requireAuth` fails the suite whichever way its file applies guards (`router.use`, per-route, or a shared array like `developerGate`). Making a route public is an edit to that list, with a one-line reason.
+
 **A role redirect uses `location.replace`, never `location.hash =`.** Assigning pushed the role app on top of the storefront entry it came from, so back returned to the storefront, which restored the session and redirected forward again — a shopkeeper or rider could press back forever and never leave. `OTHER_APP_HASH` in `App.jsx` is the one map of where each role goes.
 
 ### The back button
@@ -662,7 +664,11 @@ Watch for the failure mode this creates: the constraint that is actually in forc
 Two more gotchas worth knowing:
 
 - Mongoose's global `sanitizeFilter` is **deliberately not enabled** — it rewrites legitimate operator queries like `{ expiresAt: { $gt: now } }` into `$eq` comparisons and silently breaks them. Injection is blocked at the validation and sanitize layers instead.
-- **`strictQuery` is on, so a misspelled field in a filter is silently dropped rather than failing.** `db/connect.js` sets it, and it is right to: it keeps a stray `$`-key or a client-supplied path from reaching the database. The cost is that `{ shopkeeper: id }` against a model whose field is `owner` does not error and does not match nothing — the path vanishes and what remains runs. A one-key filter becomes `{}` and matches **everything**.
+- **`strictQuery` is `'throw'`: a filter naming a field the schema does not have is an error, not a dropped clause.** It used to be `true`, which silently deleted the unknown path and ran what remained — so `{ shopkeeper: id }` against a model whose field is `owner` became `{}` and matched **everything**. Everything below happened under `true`. Under `'throw'` the same mistake is a `StrictModeError` (a 500) on the first request that reaches it, and in the test suite on the first test that does — the switch found one at once: `scripts/find-duplicate-accounts.js` counted orders on `delivery.riderOffer.rider` (the path is `fulfillment.riderOffer.rider`), which inside its `$or` matched every order, and its test passed only because of that. Failing loudly is the point: a wrong result served quietly is a data leak, a 500 is a bug report.
+
+  Two limits. It only checks Mongoose model queries — `Model.collection.*` and `mongoose.connection.collection()` go straight to the driver, which is why `db/migrations.js` can still filter on dropped fields like `emailVerifiedAt` (and why boot cannot be crashed by it). And it only fires on code a request or test actually runs, so the notes below about proving a filter discriminates still apply to anything untested.
+
+  The original history, kept because the class is the same:
 
   This bites hardest where a count is being used as a safety check, because both failure directions are silent and one of them is dangerous: a filter that collapses to `{}` reports entanglement that is not there (annoying), and a filter narrowed the wrong way reports none when there is some (deletes real data). It has already produced the first: an audit counting `Stall.shopkeeper` reported three stalls against every account in the database, customers included, and blocked seven correct deletions.
 

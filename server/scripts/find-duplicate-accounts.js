@@ -150,7 +150,7 @@ async function findEntanglements(userId) {
         { customer: userId },
         { assignedTo: userId },
         { shop: userId },
-        { 'delivery.riderOffer.rider': userId },
+        { 'fulfillment.riderOffer.rider': userId },
       ],
     }),
     PaymentIntent.countDocuments({ user: userId }),
