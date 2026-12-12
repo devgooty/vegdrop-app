@@ -11,6 +11,7 @@ const VendorKyc = require('../models/VendorKyc');
 const { ApiError } = require('../middleware/errors');
 const { withTransaction } = require('../db/connect');
 const coupons = require('./coupons');
+const deliverySlots = require('./deliverySlots');
 const Coupon = require('../models/Coupon');
 const CouponUse = require('../models/CouponUse');
 const wallet = require('./wallet');
@@ -49,7 +50,7 @@ const FREE_DELIVERY_THRESHOLD_PAISE = 30000; // ₹300
  * @param {number} [params.lng]
  * @returns {Promise<object>} the created Order document
  */
-async function placeOrder({ user, items, address, paymentMethod, marketId, shopId, lat, lng, couponCode }) {
+async function placeOrder({ user, items, address, paymentMethod, marketId, shopId, lat, lng, couponCode, deliverySlotStart }) {
   if (marketId && shopId) {
     throw new ApiError(
       400,
@@ -194,6 +195,9 @@ async function placeOrder({ user, items, address, paymentMethod, marketId, shopI
    */
   const quoted = couponCode ? await coupons.quote({ code: couponCode, user, basketPaise }) : null;
 
+  // A booked window must be one on offer right now (services/deliverySlots.js).
+  const deliverySlot = deliverySlotStart ? deliverySlots.resolve(deliverySlotStart) : null;
+
   const order = await withTransaction(async (session) => {
     const lines = [];
     let subtotalPaise = 0;
@@ -282,6 +286,7 @@ async function placeOrder({ user, items, address, paymentMethod, marketId, shopI
           ...(quoted
             ? { coupon: quoted.coupon._id, couponCode: quoted.coupon.code, discountPaise }
             : {}),
+          ...(deliverySlot ? { deliverySlot } : {}),
           paymentMethod,
           paymentStatus: 'pending',
           status: 'Pending',

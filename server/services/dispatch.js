@@ -8,6 +8,7 @@ const Stall = require('../models/Stall');
 const User = require('../models/User');
 const { transitionTo } = require('../utils/orderStatus');
 const handover = require('./handover');
+const deliverySlots = require('./deliverySlots');
 
 /**
  * Rider dispatch: getting somebody to the market to carry the order away.
@@ -152,10 +153,14 @@ async function findNearestRider({ marketLocation, excludeIds }) {
  */
 async function offerToNearestRider(orderId) {
   const order = await Order.findById(orderId)
-    .select('market assignedTo fulfillment orderNumber')
+    .select('market assignedTo fulfillment orderNumber deliverySlot')
     .lean();
 
   if (!order) return { offered: false, reason: 'NOT_FOUND' };
+  // A booked window: the rider is asked for shortly before it opens, by the
+  // sweeper's retry. Every dispatch trigger comes through here, so this one
+  // check is the whole of the wait.
+  if (deliverySlots.notYetDue(order)) return { offered: false, reason: 'SLOT_NOT_DUE' };
   if (!OFFERABLE.includes(order.fulfillment?.status)) return { offered: false, reason: 'NOT_OFFERABLE' };
   if (order.assignedTo) return { offered: false, reason: 'ALREADY_ASSIGNED' };
 
@@ -604,10 +609,11 @@ async function deliverOrder({ orderId, riderId, code }) {
  */
 async function offerShopOrderToNearestRider(orderId) {
   const order = await Order.findById(orderId)
-    .select('shop assignedTo status fulfillment.riderOffer orderNumber')
+    .select('shop assignedTo status fulfillment.riderOffer orderNumber deliverySlot')
     .lean();
 
   if (!order) return { assigned: false, reason: 'NOT_FOUND' };
+  if (deliverySlots.notYetDue(order)) return { assigned: false, reason: 'SLOT_NOT_DUE' };
   if (!order.shop) return { assigned: false, reason: 'NOT_SHOP_ORDER' };
   if (order.status !== 'Preparing') return { assigned: false, reason: 'NOT_OFFERABLE' };
   if (order.assignedTo) return { assigned: false, reason: 'ALREADY_ASSIGNED' };

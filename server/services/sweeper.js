@@ -7,6 +7,7 @@ const sourcing = require('./sourcing');
 const dispatch = require('./dispatch');
 const settlement = require('./settlement');
 const scheduler = require('./scheduler');
+const deliverySlots = require('./deliverySlots');
 
 /**
  * The clock.
@@ -183,6 +184,8 @@ async function sweepRiderOffers() {
     'fulfillment.status': { $in: dispatch.OFFERABLE },
     'fulfillment.riderOffer.rider': null,
     'fulfillment.riderOffer.openPool': false,
+    // Booked windows not yet due are skipped, or they would fill every batch.
+    ...deliverySlots.dueClause(),
   })
     .select('_id orderNumber')
     .limit(BATCH_SIZE)
@@ -243,6 +246,7 @@ async function sweepShopOrderAssignments() {
     assignedTo: null,
     'fulfillment.riderOffer.rider': null,
     'fulfillment.riderOffer.openPool': false,
+    ...deliverySlots.dueClause(),
   })
     .select('_id orderNumber')
     .limit(BATCH_SIZE)

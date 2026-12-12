@@ -783,6 +783,11 @@ const STRINGS = {
   },
   'referral.claimedShort': { en: "Friend's invite added to your account.", hi: 'दोस्त का न्योता आपके खाते में जुड़ गया।', te: 'స్నేహితుడి ఆహ్వానం మీ ఖాతాకు జోడించబడింది.' },
   'referral.invalid': { en: 'That referral code is not valid.', hi: 'यह रेफ़रल कोड मान्य नहीं है।', te: 'ఈ రెఫరల్ కోడ్ చెల్లదు.' },
+  'cart.deliveryTime': { en: 'Delivery time', hi: 'डिलीवरी का समय', te: 'డెలివరీ సమయం' },
+  'cart.slotAsap': { en: 'As soon as possible', hi: 'जितनी जल्दी हो सके', te: 'వీలైనంత త్వరగా' },
+  'cart.slotToday': { en: 'Today', hi: 'आज', te: 'ఈరోజు' },
+  'cart.slotTomorrow': { en: 'Tomorrow', hi: 'कल', te: 'రేపు' },
+  'orders.slotLabel': { en: 'Delivery: {slot}', hi: 'डिलीवरी: {slot}', te: 'డెలివరీ: {slot}' },
   'orders.deliveringTo': { en: 'Delivering to', hi: 'यहाँ डिलीवरी', te: 'ఇక్కడికి డెలివరీ' },
   'orders.riderLocationPending': {
     en: "The rider's location isn't available yet. It will show here once their phone shares it.",

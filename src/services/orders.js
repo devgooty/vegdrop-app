@@ -145,6 +145,10 @@ export function toUiOrder(order) {
     deliveryFee: (order.deliveryFeePaise ?? 0) / 100,
     discount: (order.discountPaise ?? 0) / 100,
     couponCode: order.couponCode || null,
+    // A booked window ({ start, end } ISO strings), or null for "as soon as possible".
+    deliverySlot: order.deliverySlot?.start
+      ? { start: order.deliverySlot.start, end: order.deliverySlot.end }
+      : null,
     timestamp: order.createdAt ? new Date(order.createdAt).getTime() : Date.now(),
     time: formatRelativeTime(order.createdAt),
     review: order.review?.at
@@ -242,8 +246,9 @@ export function sameOrdersOrPrevious(previous, next) {
  *   409 MARKET_CANNOT_FILL, 400 MARKET_UNAVAILABLE, 400 SHOP_UNAVAILABLE,
  *   409 SHOP_JOINED_MARKET, 400 MIXED_SELLERS
  */
-export async function createOrder({ items, address, paymentMethod, marketId, shopId, lat, lng, couponCode }) {
+export async function createOrder({ items, address, paymentMethod, marketId, shopId, lat, lng, couponCode, deliverySlotStart }) {
   const body = { items, address, paymentMethod };
+  if (deliverySlotStart) body.deliverySlotStart = deliverySlotStart;
   // The code only: the server prices the discount, like the total.
   if (couponCode) body.couponCode = couponCode;
   if (marketId) body.marketId = marketId;
@@ -432,4 +437,25 @@ export async function fetchReferral() {
 export async function claimReferral(code) {
   const result = await api.post('/referrals/claim', { code });
   return result.data;
+}
+
+// --- Delivery windows -----------------------------------------------------------
+
+/** `{ enabled, slots: [{ start, end, label, dayOffset }] }` — public, no sign-in needed. */
+export async function fetchDeliverySlots() {
+  const result = await api.get('/delivery-slots');
+  return result.data;
+}
+
+/** "Today, 7–9 AM" style label for a booked window, in the shopper's locale. */
+export function formatSlot(slot, { today = 'Today', tomorrow = 'Tomorrow', locale } = {}) {
+  if (!slot?.start) return '';
+  const start = new Date(slot.start);
+  const end = new Date(slot.end);
+  const time = (d) => d.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' });
+  const startDay = new Date(start); startDay.setHours(0, 0, 0, 0);
+  const now = new Date(); now.setHours(0, 0, 0, 0);
+  const days = Math.round((startDay - now) / 86400000);
+  const day = days === 0 ? today : days === 1 ? tomorrow : start.toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short' });
+  return `${day}, ${time(start)}–${time(end)}`;
 }

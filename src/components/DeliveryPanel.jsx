@@ -16,6 +16,7 @@ import {
   describeLegalNameProblem, describeBankNameProblem, describeIfscProblem, describeAccountProblem,
 } from '../services/rider';
 import { uploadDeliveryProof } from '../services/orders';
+import SlotBadge from './SlotBadge';
 import { toUploadableJpeg } from '../services/imageCapture';
 import { ApiRequestError, NetworkError } from '../services/apiClient';
 import { useLanguage } from '../i18n/LanguageContext';
@@ -787,6 +788,7 @@ function RiderLiveMapTab({ riderPosition, onOpenOrders }) {
               ? activeJob.address
               : `${activeJob.marketName} · ${activeJob.stallCount} stall${activeJob.stallCount === 1 ? '' : 's'}`}
           </p>
+          <SlotBadge slot={activeJob.deliverySlot} className="mt-0.5" />
         </div>
         <span className="skeuo-badge-emerald text-white px-2 py-1 rounded-md text-[11.5px] font-black shrink-0">
           {activeJob.orderNumber}

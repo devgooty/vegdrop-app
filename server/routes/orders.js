@@ -385,6 +385,10 @@ router.post(
         // A code only - the discount is computed server-side from the coupon,
         // exactly as the total is, never accepted from the body.
         couponCode: z.string().trim().min(1).max(24).optional(),
+
+        // The start of a window from GET /api/delivery-slots; omitted means
+        // as soon as possible. Checked against what is on offer, server-side.
+        deliverySlotStart: z.string().datetime().optional(),
       })
       .strict(),
   }),

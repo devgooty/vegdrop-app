@@ -14,6 +14,7 @@ import {
   fetchCatalogSuggestions,
 } from '../services/catalogSuggestions';
 import { fetchRiderLocation, fetchPickupCode, reissuePickupCode } from '../services/orders';
+import SlotBadge from './SlotBadge';
 import { uploadProductImage } from '../services/media';
 import { toUploadableJpeg } from '../services/imageCapture';
 import { ApiRequestError } from '../services/apiClient';
@@ -1197,6 +1198,7 @@ export default function ShopkeeperPanel({ user, orders, shopProfile = null, prod
                     <span className="font-bold text-gray-900">Order #{order.id}</span>
                     <span className="text-green-600 font-black">₹{order.totalAmount}</span>
                   </div>
+                  <SlotBadge slot={order.deliverySlot} className="mb-1" />
                   {/*
                     The customer's name and delivery address used to sit here.
                     The server no longer sends either to a shopkeeper: you pack

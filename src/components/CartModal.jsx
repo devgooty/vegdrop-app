@@ -1,11 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { ArrowRight, Trash2, Plus, Minus, ShoppingBasket, CheckCircle2, MapPin, AlertTriangle, Truck, Tag, X } from 'lucide-react';
+import { ArrowRight, Trash2, Plus, Minus, ShoppingBasket, CheckCircle2, MapPin, AlertTriangle, Truck, Tag, X, Clock } from 'lucide-react';
 import { savedCustomerAddress } from '../services/address';
 import { cartItemCount } from '../services/cart';
 import { useLanguage } from '../i18n/LanguageContext';
 import { productName } from '../i18n/catalog';
 import { getFeatureValue } from '../services/apiClient';
-import { quoteCoupon } from '../services/orders';
+import { quoteCoupon, fetchDeliverySlots, formatSlot } from '../services/orders';
 
 /**
  * Delivery pricing, mirrored from server/routes/orders.js.
@@ -32,7 +32,7 @@ const FREE_DELIVERY_THRESHOLD = 300;
  */
 const SHEET_BG = '#F7F4ED';
 
-export default function CartModal({ isOpen, onClose, cartItems, onUpdateQuantity, onCheckout, walletBalance = 0, onSelectProduct, blockedReason: externalBlockedReason = null, codOnly = false, couponsEnabled = false }) {
+export default function CartModal({ isOpen, onClose, cartItems, onUpdateQuantity, onCheckout, walletBalance = 0, onSelectProduct, blockedReason: externalBlockedReason = null, codOnly = false, couponsEnabled = false, slotsEnabled = false }) {
   const { t, language } = useLanguage();
   const [placed, setPlaced] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState('COD'); // 'PhonePe' | 'Google Pay' | 'Paytm' | 'COD' | 'VegWallet'
@@ -46,6 +46,30 @@ export default function CartModal({ isOpen, onClose, cartItems, onUpdateQuantity
    * percent discount, a minimum order and the cap all depend on it — keeping
    * the old figure would show one total and charge another.
    */
+  /**
+   * When to deliver: null is "as soon as possible", otherwise the start of a
+   * window the server offered. Fetched each time the basket opens, because a
+   * window drops off once it is too close to pack, and the server refuses one
+   * that has (SLOT_UNAVAILABLE) — re-reading keeps the choice honest.
+   */
+  const [slots, setSlots] = useState([]);
+  const [slotStart, setSlotStart] = useState(null);
+  useEffect(() => {
+    if (!isOpen || !slotsEnabled) return undefined;
+    let alive = true;
+    fetchDeliverySlots()
+      .then((data) => {
+        if (!alive) return;
+        const list = data?.enabled ? data.slots : [];
+        setSlots(list);
+        setSlotStart((current) => (list.some((s) => s.start === current) ? current : null));
+      })
+      .catch(() => alive && setSlots([]));
+    return () => {
+      alive = false;
+    };
+  }, [isOpen, slotsEnabled]);
+
   const [couponInput, setCouponInput] = useState('');
   const [coupon, setCoupon] = useState(null);
   const [couponError, setCouponError] = useState('');
@@ -225,7 +249,7 @@ export default function CartModal({ isOpen, onClose, cartItems, onUpdateQuantity
      */
     setIsPaying(true);
     try {
-      const result = await onCheckout(grandTotal, paymentMethod, discount > 0 ? coupon.code : undefined);
+      const result = await onCheckout(grandTotal, paymentMethod, discount > 0 ? coupon.code : undefined, slotStart || undefined);
       if (result === false) return;
 
       setPlaced(true);
@@ -538,6 +562,34 @@ export default function CartModal({ isOpen, onClose, cartItems, onUpdateQuantity
                     <span className="text-[1.35rem] font-black text-[#1B4D3E] tracking-tight tabular-nums">₹{grandTotal}</span>
                   </div>
                 </div>
+
+                {slotsEnabled && slots.length > 0 && (
+                  <div className="bg-white rounded-2xl border border-[#EFE9DD] p-4">
+                    <p className="flex items-center gap-1.5 text-[10.5px] font-black uppercase tracking-wider text-slate-400 mb-2.5">
+                      <Clock className="w-3.5 h-3.5" />
+                      {t('cart.deliveryTime')}
+                    </p>
+                    <div className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1">
+                      {[{ start: null }, ...slots].map((s) => {
+                        const selected = slotStart === s.start;
+                        return (
+                          <button
+                            key={s.start || 'asap'}
+                            type="button"
+                            onClick={() => setSlotStart(s.start)}
+                            className={`shrink-0 rounded-xl border px-3 py-2 text-[12px] font-bold whitespace-nowrap ${
+                              selected ? 'border-emerald-600 bg-emerald-50 text-emerald-800' : 'border-slate-200 text-slate-600'
+                            }`}
+                          >
+                            {s.start
+                              ? formatSlot(s, { today: t('cart.slotToday'), tomorrow: t('cart.slotTomorrow') })
+                              : t('cart.slotAsap')}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
 
                 {/* Delivery address. Amber, not green, when there isn't one —
                     this used to print a hardcoded Bengaluru address over an

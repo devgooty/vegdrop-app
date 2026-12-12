@@ -92,6 +92,29 @@ function secret(name, minLength = 32) {
 }
 
 /** Non-secret value with a safe default. */
+/**
+ * "07:00-09:00,17:00-19:00" -> [{ start: 420, end: 540, label: '07:00-09:00' }, ...]
+ * in minutes after market-local midnight. Default: two morning and two evening
+ * windows, which is when households buy vegetables.
+ */
+function parseSlotWindows(raw) {
+  const value = (raw ?? '07:00-09:00,09:00-11:00,17:00-19:00,19:00-21:00').trim();
+  if (value === '' || value.toLowerCase() === 'off') return [];
+  const toMinutes = (hhmm) => {
+    const m = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(hhmm.trim());
+    return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+  };
+  return value.split(',').map((part) => {
+    const [a, b] = part.split('-');
+    const start = a == null ? null : toMinutes(a);
+    const end = b == null ? null : toMinutes(b);
+    if (start == null || end == null || end <= start) {
+      throw new Error(`[config] DELIVERY_SLOTS has a malformed window "${part}". Use HH:MM-HH:MM, comma separated, or "off".`);
+    }
+    return Object.freeze({ start, end, label: `${a.trim()}-${b.trim()}` });
+  });
+}
+
 function optional(name, fallback) {
   const value = process.env[name];
   return value === undefined || value === '' ? fallback : value;
@@ -902,6 +925,27 @@ const config = Object.freeze({
   commerce: Object.freeze({
     minOrderPaise: int('MIN_ORDER_PAISE', 0),
     referralRewardPaise: int('REFERRAL_REWARD_PAISE', 0),
+  }),
+
+  /**
+   * Scheduled delivery windows, in market-local time (see marketDay below).
+   *
+   * DELIVERY_SLOTS is a comma list of HH:MM-HH:MM windows; `off` turns slot
+   * booking off and every order is "as soon as possible", as it always was.
+   * A malformed list is a boot failure rather than a silently empty one: an
+   * operator who typed slots meant to offer them.
+   *
+   * - bookingLeadMinutes: the earliest a window can be booked — time for the
+   *   stalls to pack. A window starting sooner than this is not offered.
+   * - dispatchLeadMinutes: how long before the window opens a rider is asked
+   *   for. Until then services/dispatch.js leaves a slotted order alone, and
+   *   the sweeper's retry picks it up when it is due.
+   */
+  deliverySlots: Object.freeze({
+    windows: Object.freeze(parseSlotWindows(process.env.DELIVERY_SLOTS)),
+    bookingLeadMinutes: int('DELIVERY_SLOT_BOOKING_LEAD_MINUTES', 90),
+    dispatchLeadMinutes: int('DELIVERY_SLOT_DISPATCH_LEAD_MINUTES', 45),
+    daysAhead: int('DELIVERY_SLOT_DAYS_AHEAD', 2),
   }),
 
   settlement: Object.freeze({

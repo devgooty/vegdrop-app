@@ -10,6 +10,7 @@ import HandoverCodeCard from './HandoverCodeCard';
 import OrderBill from './OrderBill';
 import OrderReview from './OrderReview';
 import RiderLiveTrack from './RiderLiveTrack';
+import SlotBadge from './SlotBadge';
 
 /**
  * Plain-language labels for the market fulfillment stages.
@@ -381,6 +382,7 @@ export default function CustomerOrders({
                         <Clock className="w-3 h-3" />
                         <span>{new Date(order.timestamp).toLocaleString(dateLocale(language))}</span>
                       </div>
+                      <SlotBadge slot={order.deliverySlot} className="mt-1" />
                     </div>
                     <div className="text-right">
                       <span className="text-lg font-black text-[#1B4D3E] flex items-center justify-end drop-shadow-sm">

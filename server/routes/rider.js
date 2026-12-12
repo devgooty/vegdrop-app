@@ -148,6 +148,9 @@ function forRider(order, { market, stalls, scope = 'assigned' } = {}) {
     marketLat: marketPoint?.coordinates?.[1] ?? null,
     marketLng: marketPoint?.coordinates?.[0] ?? null,
     stallCount: pickups.length,
+    // A booked window: the rider is only offered the job shortly before it, but
+    // should still see when the customer expects the knock.
+    deliverySlot: order.deliverySlot?.start ? { start: order.deliverySlot.start, end: order.deliverySlot.end } : null,
     // How much there is to carry, which is part of judging a job on a bike.
     itemCount: (order.items || []).reduce((sum, item) => sum + (item.quantity || 0), 0),
     // Cash to collect, or nothing to handle. Relevant before accepting.

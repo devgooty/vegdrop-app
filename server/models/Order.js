@@ -153,6 +153,16 @@ const orderSchema = new mongoose.Schema(
     discountPaise: { type: Number, min: 0, default: 0 },
     couponReleasedAt: { type: Date, default: null },
 
+    /**
+     * A booked delivery window, or nulls for "as soon as possible". Only the
+     * rider waits for it — services/dispatch.js will not offer the job until
+     * shortly before `start`; sourcing and packing run at once.
+     */
+    deliverySlot: {
+      start: { type: Date, default: null },
+      end: { type: Date, default: null },
+    },
+
     paymentMethod: { type: String, required: true, enum: ['wallet', 'razorpay', 'cod'] },
     paymentStatus: {
       type: String,
