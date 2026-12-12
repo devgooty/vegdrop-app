@@ -10,6 +10,7 @@ const Stall = require('../models/Stall');
 const StallInventory = require('../models/StallInventory');
 const wallet = require('./wallet');
 const coupons = require('./coupons');
+const push = require('./push');
 const { transitionTo } = require('../utils/orderStatus');
 
 /**
@@ -694,7 +695,18 @@ async function offerRound(orderId, actorId = null) {
       }
     );
 
-    if (written.modifiedCount > 0) offered += 1;
+    if (written.modifiedCount > 0) {
+      offered += 1;
+      // The stall's owner decides by hand, inside the round's deadline, so this
+      // is the alert worth a buzz. Fire-and-forget: never part of the write.
+      Stall.findById(entry.stallId).select('owner').lean()
+        .then((stall) => stall?.owner && push.notify(stall.owner, {
+          title: 'New order to pack',
+          body: `${entry.lineIds.length} item${entry.lineIds.length === 1 ? '' : 's'} offered to your stall. Accept before it moves on.`,
+          data: { kind: 'stall_offer', orderId },
+        }, { app: 'shopkeeper' }))
+        .catch(() => {});
+    }
   }
 
   return { offered, claimed, promoted, round: round + 1, expiresAt };

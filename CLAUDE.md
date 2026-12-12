@@ -627,6 +627,17 @@ Order totals are **always recomputed server-side** from the catalog. Request bod
 
 Payment verification checks three independent things: HMAC signature, that the `PaymentIntent` belongs to *this* user, and (with live credentials) that Razorpay itself reports the payment captured for the recorded amount. A signature alone proves a payment is real, not that it is yours.
 
+### Coupons, referrals, delivery windows, order alerts
+
+Four features added together, each **off or inert until configured**, and each with one rule that is easy to break:
+
+- **Coupons** (`models/Coupon.js`, `services/coupons.js`, Admin > Coupons). Checkout takes a `couponCode`, never a discount, and prices it with the same `quote` the basket preview used. The discount comes off `totalAmountPaise` only; the lines and `subtotalPaise` stay full price, and **settlement pays sellers on the lines — so a coupon is platform-funded by construction**. Never compute a seller's gross from `totalAmountPaise`. Both use limits are spent with conditional writes inside the checkout transaction; the per-customer one is a `CouponUse` counter whose unique index refuses the over-limit upsert. A cancellation hands the use back from `sourcing.refundToWallet`, the funnel every cancel path goes through, idempotent on `Order.couponReleasedAt`.
+- **Referrals** (`services/referrals.js`, `REFERRAL_REWARD_PAISE`, default 0 = off). Paid on the friend's first **delivered** order, never on placement (a placed order can be cancelled for a refund). It hangs off `settlement.recordDelivery` because every delivered path reaches it; each side has its own ledger idempotency key. A code can be added only before the first order and within 30 days of signing up; `/?ref=CODE` links are claimed automatically after sign-in.
+- **Delivery windows** (`services/deliverySlots.js`, `DELIVERY_SLOTS`, default four windows in IST; `off` disables). A booked order is sourced and packed at once; **only the rider waits**. Both dispatch functions return `SLOT_NOT_DUE` until `DELIVERY_SLOT_DISPATCH_LEAD_MINUTES` before the window, and the sweeper's retry queries add `dueClause()` — without it, a day of booked evening orders fills every capped batch and starves orders that need a rider now. Checkout accepts only a window `available()` currently offers.
+- **Order alerts** (`services/push.js`, FCM HTTP v1). Server side needs `FCM_SERVICE_ACCOUNT_JSON`; the APKs need `google-services.json` from the `GOOGLE_SERVICES_JSON` repository secret (CI writes it; it is gitignored because the repo is public). **`PushNotifications.register()` on an APK without a Firebase config crashes the app**, so `src/services/nativePush.js` asks `VegDropPush.status` (`PushStatusPlugin.java`, which checks for the `google_app_id` resource) first and does nothing on a build that answers false — `nativePush.test.js` pins that. Every send is fire-and-forget and never fails the order write that triggered it, and nothing private goes on a lock screen: order number and status only, never an address, phone or handover code.
+
+**Customer live tracking** is the existing `GET /api/orders/:id/rider-location`, now admitting the customer — scoped in the query to their own order AND `status: 'Out for Delivery'`, so before and after that leg it answers 404, not a position.
+
 ### Scheduled orders are locked off
 
 Standing orders ship **disabled**, at the owner's request. `SCHEDULED_ORDERS_UNLOCK=1` on the API is the only switch; `config.scheduledOrdersLocked` defaults to locked, so a missing config file cannot re-enable the feature.

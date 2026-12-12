@@ -14,6 +14,7 @@
  */
 
 import { api, adoptSession, clearSession, refreshSession } from './apiClient';
+import { unregisterPush } from './nativePush';
 
 /**
  * Step 1. Sends a verification code over WhatsApp to the number given.
@@ -240,6 +241,9 @@ export async function getCurrentUser() {
 }
 
 export async function logout() {
+  // While the access token still works: the device stops getting this
+  // account's order alerts before the session ends.
+  await unregisterPush();
   try {
     await api.post('/auth/logout', undefined, { auth: false });
   } finally {
@@ -251,6 +255,7 @@ export async function logout() {
 
 /** Sign out everywhere, invalidating every outstanding token for this account. */
 export async function logoutEverywhere() {
+  await unregisterPush();
   try {
     await api.post('/auth/logout-all');
   } finally {

@@ -35,6 +35,7 @@ const adminRoutes = require('./routes/admin');
 const couponRoutes = require('./routes/coupons');
 const referralRoutes = require('./routes/referrals');
 const deliverySlotRoutes = require('./routes/deliverySlots');
+const pushRoutes = require('./routes/push');
 const mediaRoutes = require('./routes/media');
 const agentRoutes = require('./routes/agent');
 
@@ -373,6 +374,7 @@ function createApp() {
   app.use('/api/coupons', couponRoutes);
   app.use('/api/referrals', referralRoutes);
   app.use('/api/delivery-slots', deliverySlotRoutes);
+  app.use('/api/push', pushRoutes);
   app.use('/api/media', mediaRoutes);
   app.use('/api/agent', agentRoutes);
 

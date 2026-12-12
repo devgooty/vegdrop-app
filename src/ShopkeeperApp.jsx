@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef, lazy, Suspense } from 'react';
+import usePushAlerts from './hooks/usePushAlerts';
 import ShopkeeperPanel from './components/ShopkeeperPanel';
 import LoginPage from './components/LoginPage';
 import SplashScreen from './components/SplashScreen';
@@ -82,6 +83,7 @@ export default function ShopkeeperApp() {
       seenAcceptedRiders.current.clear();
     },
   });
+  usePushAlerts(user, 'shopkeeper', ['shopkeeper']);
   const [showSplash, setShowSplash] = useState(true);
 
   // Delivery Notifications

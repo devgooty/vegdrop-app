@@ -73,6 +73,28 @@ jobs:
       # commit that loses it again costs a confusing minute rather than a
       # failed release. It fails in under a second and prints almost nothing,
       # which is what made it hard to read the first time.
+      # Order alerts need a Firebase config in the APK. It comes from the
+      # GOOGLE_SERVICES_JSON repository secret (the google-services.json file's
+      # contents, with an Android app registered for EACH of com.vegdrop.app,
+      # com.vegdrop.shopkeeper and com.vegdrop.delivery — the Google Services
+      # plugin fails a flavour whose package is missing from it).
+      #
+      # No secret, no file, and the build still succeeds: android/app/build.gradle
+      # only applies the plugin when the file exists, and the app asks
+      # VegDropPush before registering, so an APK without it never crashes on
+      # push — it simply has no alerts. Kept out of git because the repository
+      # is public.
+      - name: Firebase config (optional)
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
+            echo "google-services.json written: this build has order alerts."
+          else
+            echo "No GOOGLE_SERVICES_JSON secret: building without order alerts."
+          fi
+
       - run: bash ./gradlew assembleDebug --no-daemon
         working-directory: android
 

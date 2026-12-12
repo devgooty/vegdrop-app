@@ -827,6 +827,11 @@ router.patch(
      * money, but never allowed to fail a delivery that genuinely happened. The
      * sweeper's backfill picks up anything left with `settledAt` unset.
      */
+    // The hand-set path (developer override, legacy orders) alerts the
+    // customer the same way the code-verified paths in dispatch.js do.
+    if (status === 'Out for Delivery') dispatch.notifyOnTheWay(changed);
+    if (status === 'Delivered') dispatch.notifyDelivered(changed);
+
     if (status === 'Delivered' && order.shop) {
       try {
         await settlement.recordDelivery(order._id);

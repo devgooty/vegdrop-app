@@ -92,6 +92,22 @@ function secret(name, minLength = 32) {
 }
 
 /** Non-secret value with a safe default. */
+function parseServiceAccount(raw) {
+  const value = (raw || '').trim();
+  if (!value) return null;
+  let parsed;
+  try {
+    parsed = JSON.parse(value.startsWith('{') ? value : Buffer.from(value, 'base64').toString('utf8'));
+  } catch {
+    throw new Error('[config] FCM_SERVICE_ACCOUNT_JSON is not valid JSON (or base64 of it).');
+  }
+  const { project_id: projectId, client_email: clientEmail, private_key: privateKey } = parsed;
+  if (!projectId || !clientEmail || !privateKey) {
+    throw new Error('[config] FCM_SERVICE_ACCOUNT_JSON is missing project_id, client_email or private_key.');
+  }
+  return Object.freeze({ projectId, clientEmail, privateKey });
+}
+
 /**
  * "07:00-09:00,17:00-19:00" -> [{ start: 420, end: 540, label: '07:00-09:00' }, ...]
  * in minutes after market-local midnight. Default: two morning and two evening
@@ -941,6 +957,19 @@ const config = Object.freeze({
    *   for. Until then services/dispatch.js leaves a slotted order alone, and
    *   the sweeper's retry picks it up when it is due.
    */
+  /**
+   * Firebase Cloud Messaging, for order alerts on the Android apps.
+   *
+   * FCM_SERVICE_ACCOUNT_JSON is a Firebase service-account key — the JSON file
+   * itself, or its base64 — from Firebase console > Project settings > Service
+   * accounts. Unset means push is off: services/push.js sends nothing and says
+   * so once at boot. Not a requireRealServices failure, deliberately: alerts
+   * help, but a missing one must never stop sign-in or checkout from serving.
+   */
+  push: Object.freeze({
+    serviceAccount: parseServiceAccount(process.env.FCM_SERVICE_ACCOUNT_JSON),
+  }),
+
   deliverySlots: Object.freeze({
     windows: Object.freeze(parseSlotWindows(process.env.DELIVERY_SLOTS)),
     bookingLeadMinutes: int('DELIVERY_SLOT_BOOKING_LEAD_MINUTES', 90),

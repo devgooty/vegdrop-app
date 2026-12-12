@@ -66,6 +66,7 @@ import useVoiceAgent from './hooks/useVoiceAgent';
 import { DEFAULT_VOICE_MODE, MAX_SPOKEN_QUANTITY } from './lib/voiceCommands';
 import { findSpokenProduct, findCartLine } from './lib/voiceProducts';
 import useSessionUser from './hooks/useSessionUser';
+import usePushAlerts from './hooks/usePushAlerts';
 import { useBackLayer } from './hooks/useBackLayer';
 import { setTab as syncTabHistory, startBackStack, resetBackStack } from './lib/backStack';
 import { initialCategories } from './data/mockData';
@@ -423,6 +424,7 @@ export default function App() {
       setActiveTab(next ? 'home' : 'login');
     },
   });
+  usePushAlerts(user, 'customer', ['customer']);
 
   /**
    * A shared invite link is `/?ref=CODE`. The code is kept for this tab only

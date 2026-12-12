@@ -12,6 +12,7 @@ const { ApiError } = require('../middleware/errors');
 const { withTransaction } = require('../db/connect');
 const coupons = require('./coupons');
 const deliverySlots = require('./deliverySlots');
+const push = require('./push');
 const Coupon = require('../models/Coupon');
 const CouponUse = require('../models/CouponUse');
 const wallet = require('./wallet');
@@ -378,6 +379,17 @@ async function placeOrder({ user, items, address, paymentMethod, marketId, shopI
    * the caller's own response already reflects any instant acceptance — an
    * order every stall auto-accepts comes back locked, with nothing to wait for.
    */
+  // A shop order waits for the shopkeeper to accept it by hand, so they are
+  // the one person who needs to know at once. (Market stalls are alerted by
+  // sourcing when an offer reaches them.)
+  if (order.shop) {
+    push.notify(order.shop, {
+      title: 'New order',
+      body: `${order.orderNumber} — ₹${(order.totalAmountPaise / 100).toFixed(0)}, ${order.items.length} item${order.items.length === 1 ? '' : 's'}. Tap to accept.`,
+      data: { kind: 'new_order', orderId: order._id },
+    }, { app: 'shopkeeper' });
+  }
+
   if (order.market) {
     await sourcing.offerRound(order._id, user._id).catch((err) => {
       // A failure here costs nothing: the sweeper still owns the deadline and

@@ -9,6 +9,7 @@ const User = require('../models/User');
 const { transitionTo } = require('../utils/orderStatus');
 const handover = require('./handover');
 const deliverySlots = require('./deliverySlots');
+const push = require('./push');
 
 /**
  * Rider dispatch: getting somebody to the market to carry the order away.
@@ -234,6 +235,11 @@ async function offerToNearestRider(orderId) {
   );
 
   if (!updated) return { offered: false, reason: 'RACED' };
+  push.notify(rider._id, {
+    title: 'New delivery job',
+    body: `${updated.orderNumber} — accept within ${Math.round(config.marketplace.riderOfferTimeoutSeconds / 60) || 1} min`,
+    data: { kind: 'rider_offer', orderId: updated._id },
+  }, { app: 'delivery' });
   return { offered: true, rider, order: updated };
 }
 
@@ -518,6 +524,7 @@ async function collectStall({ orderId, riderId, stallId, code }) {
     { returnDocument: 'after' }
   );
 
+  if (dispatched) notifyOnTheWay(dispatched);
   return { order: dispatched || updated, dispatched: Boolean(dispatched) };
 }
 
@@ -565,6 +572,7 @@ async function deliverOrder({ orderId, riderId, code }) {
   if (!delivered) return { delivered: false, reason: 'NOT_DISPATCHED' };
 
   await handover.markRedeemed({ handoverId: attempt.handoverId, riderId: rider });
+  notifyDelivered(delivered);
 
   /**
    * The customer has the goods, so the stalls have now earned their money.
@@ -668,6 +676,11 @@ async function offerShopOrderToNearestRider(orderId) {
   );
 
   if (!updated) return { assigned: false, reason: 'RACED' };
+  push.notify(rider._id, {
+    title: 'New delivery job',
+    body: `${updated.orderNumber} — pickup from a shop near you`,
+    data: { kind: 'rider_offer', orderId: updated._id },
+  }, { app: 'delivery' });
   return { assigned: true, rider, order: updated };
 }
 
@@ -863,6 +876,7 @@ async function verifyShopPickup({ orderId, riderId, code }) {
   );
 
   if (!updated) return { verified: false, reason: 'RACED' };
+  notifyOnTheWay(updated);
   await handover.markRedeemed({ handoverId: attempt.handoverId, riderId: rider });
   return { verified: true, order: updated };
 }
@@ -912,6 +926,7 @@ async function deliverMarketlessOrder({ orderId, riderId, code }) {
 
   if (!delivered) return { delivered: false, reason: 'RACED' };
   await handover.markRedeemed({ handoverId: attempt.handoverId, riderId: rider });
+  notifyDelivered(delivered);
 
   if (delivered.shop) {
     try {
@@ -926,7 +941,30 @@ async function deliverMarketlessOrder({ orderId, riderId, code }) {
   return { delivered: true, order: delivered };
 }
 
+/**
+ * The customer's two alerts. Lock-screen text only: the order number and a
+ * status line — never the address, a phone number or the delivery code, which
+ * the customer opens the app to see (services/push.js).
+ */
+function notifyOnTheWay(order) {
+  push.notify(order.customer, {
+    title: 'Your order is on the way',
+    body: `${order.orderNumber} has left. Keep your delivery code ready.`,
+    data: { kind: 'out_for_delivery', orderId: order._id },
+  }, { app: 'customer' });
+}
+
+function notifyDelivered(order) {
+  push.notify(order.customer, {
+    title: 'Delivered',
+    body: `${order.orderNumber} has been delivered. Enjoy!`,
+    data: { kind: 'delivered', orderId: order._id },
+  }, { app: 'customer' });
+}
+
 module.exports = {
+  notifyOnTheWay,
+  notifyDelivered,
   OFFERABLE,
   activeJobsFilter,
   releaseRiderIfIdle,

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import usePushAlerts from './hooks/usePushAlerts';
 import DeliveryPanel from './components/DeliveryPanel';
 import LoginPage from './components/LoginPage';
 import SplashScreen from './components/SplashScreen';
@@ -51,6 +52,7 @@ export default function DeliveryApp() {
       seenOfferIds.current.clear();
     },
   });
+  usePushAlerts(user, 'delivery', ['delivery']);
   const [showSplash, setShowSplash] = useState(true);
 
   // Delivery Notifications
