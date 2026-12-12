@@ -755,6 +755,16 @@ const STRINGS = {
   'orders.progressTitle': { en: 'Order progress', hi: 'ऑर्डर की प्रगति', te: 'ఆర్డర్ పురోగతి' },
   'orders.progressSub': { en: 'Order #{id} • {name}', hi: 'ऑर्डर #{id} • {name}', te: 'ఆర్డర్ #{id} • {name}' },
   'orders.deliveringTo': { en: 'Delivering to', hi: 'यहाँ डिलीवरी', te: 'ఇక్కడికి డెలివరీ' },
+  'orders.riderLocationPending': {
+    en: "The rider's location isn't available yet. It will show here once their phone shares it.",
+    hi: 'राइडर की लोकेशन अभी उपलब्ध नहीं है। उनका फ़ोन शेयर करते ही यहाँ दिखेगी।',
+    te: 'రైడర్ లొకేషన్ ఇంకా అందుబాటులో లేదు. వారి ఫోన్ షేర్ చేయగానే ఇక్కడ కనిపిస్తుంది.',
+  },
+  'orders.riderLocationUpdated': {
+    en: 'Rider location · updated {time}',
+    hi: 'राइडर की लोकेशन · {time} पर अपडेट',
+    te: 'రైడర్ లొకేషన్ · {time}కి అప్‌డేట్',
+  },
 
   // What a standing order actually does, in words (services/schedules.js).
   // Weekday names come from `toLocaleDateString`, not a table here — the

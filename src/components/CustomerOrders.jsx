@@ -9,6 +9,7 @@ import { fetchDeliveryCode, reissueDeliveryCode } from '../services/orders';
 import HandoverCodeCard from './HandoverCodeCard';
 import OrderBill from './OrderBill';
 import OrderReview from './OrderReview';
+import RiderLiveTrack from './RiderLiveTrack';
 
 /**
  * Plain-language labels for the market fulfillment stages.
@@ -1041,7 +1042,9 @@ export default function CustomerOrders({
               This replaced a banner reading "Delivery agent is on the way to
               your location", shown regardless of state — including while stalls
               were still deciding whether they could fill the order at all — and
-              a 320px map drawing a rider whose position nobody knows.
+              a 320px map drawing a rider whose position nobody knows. The map
+              is back, below, but only once the order is Out for Delivery and
+              only with the rider's real GPS fix (RiderLiveTrack).
             */}
             <ol className="px-5 py-4 space-y-3">
               {ORDER_STAGES.map((stage) => {
@@ -1075,6 +1078,11 @@ export default function CustomerOrders({
                 );
               })}
             </ol>
+
+            {/* Read the status off the polled list, not the snapshot taken when
+                the sheet opened, so the map goes away the moment it is delivered. */}
+            {(orders?.find((o) => o.id === trackingModalOrder.id) || trackingModalOrder).status === 'Out for Delivery' &&
+              trackingModalOrder.serverId && <RiderLiveTrack order={trackingModalOrder} />}
 
             {/* Address bar */}
             <div className="px-4 py-3 flex items-start gap-2 border-t border-gray-100">

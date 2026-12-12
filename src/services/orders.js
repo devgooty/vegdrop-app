@@ -40,6 +40,10 @@ export function toUiOrder(order) {
     phone: order.phone,
     address: order.address,
     deliveryAddress: order.address,
+    // The drop pin, for the customer's live-tracking map. Absent for a
+    // shopkeeper, whose payload has `deliveryLocation` stripped server-side.
+    deliveryLat: order.deliveryLocation?.coordinates?.[1] ?? null,
+    deliveryLng: order.deliveryLocation?.coordinates?.[0] ?? null,
     status: order.status,
     paymentMethod: order.paymentMethod,
     paymentStatus: order.paymentStatus,
@@ -326,8 +330,10 @@ export async function claimOrder(orderId) {
 }
 
 /**
- * The assigned rider's live GPS fix for one order, for the shop (or market
- * office) waiting on them — `null` while unassigned, un-fixed, or stale.
+ * The assigned rider's live GPS fix for one order — `null` while unassigned,
+ * un-fixed, or stale. The shop (or market office) waiting on the pickup may
+ * ask at any point; the customer only while the order is Out for Delivery
+ * (any other status answers 404, which callers treat as "nothing to show").
  * @returns {Promise<{lat: number, lng: number, updatedAt: string}|null>}
  */
 export async function fetchRiderLocation(orderId) {

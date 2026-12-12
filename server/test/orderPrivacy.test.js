@@ -252,11 +252,56 @@ test('rider location is 404 for a shopkeeper who does not own the order', async 
   assert.equal(res.status, 404);
 });
 
-test('a customer cannot read rider location off their own order', async () => {
-  const { customer, orderId } = await placeShopOrder();
+// The customer may follow the rider only on the leg that is bringing their own
+// goods, and only on their own order. The status is set directly so these
+// tests pin the route's scope, not the pickup-code flow covered elsewhere.
+async function customerTrackingSetup() {
+  const placed = await placeShopOrder();
+  const rider = await authenticatedUser('delivery');
+  await api()
+    .patch(`/api/orders/${placed.orderId}/status`)
+    .set(auth(placed.shop.accessToken))
+    .send({ status: 'Preparing' });
+  await api().post(`/api/orders/${placed.orderId}/claim`).set(auth(rider.accessToken));
+  await api()
+    .post('/api/rider/location')
+    .set(auth(rider.accessToken))
+    .send({ lat: HYD.lat, lng: HYD.lng });
+  return { ...placed, rider };
+}
+
+test('a customer cannot read rider location before the order is out for delivery', async () => {
+  const { customer, orderId } = await customerTrackingSetup();
 
   const res = await api().get(`/api/orders/${orderId}/rider-location`).set(auth(customer.accessToken));
-  assert.equal(res.status, 403);
+  assert.equal(res.status, 404, 'while the rider is still on the pickup leg, the customer is told nothing');
+});
+
+test('a customer sees the rider while their own order is out for delivery', async () => {
+  const { customer, orderId } = await customerTrackingSetup();
+  await Order.updateOne({ _id: orderId }, { $set: { status: 'Out for Delivery' } });
+
+  const res = await api().get(`/api/orders/${orderId}/rider-location`).set(auth(customer.accessToken));
+  assert.equal(res.status, 200);
+  assert.equal(res.body.data.lat, HYD.lat);
+  assert.equal(res.body.data.lng, HYD.lng);
+});
+
+test('a customer stops seeing the rider once the order is delivered', async () => {
+  const { customer, orderId } = await customerTrackingSetup();
+  await Order.updateOne({ _id: orderId }, { $set: { status: 'Delivered' } });
+
+  const res = await api().get(`/api/orders/${orderId}/rider-location`).set(auth(customer.accessToken));
+  assert.equal(res.status, 404, 'where the rider goes next is not this customer\'s business');
+});
+
+test('a customer cannot follow the rider on somebody else\'s order', async () => {
+  const { orderId } = await customerTrackingSetup();
+  await Order.updateOne({ _id: orderId }, { $set: { status: 'Out for Delivery' } });
+  const stranger = await authenticatedUser('customer');
+
+  const res = await api().get(`/api/orders/${orderId}/rider-location`).set(auth(stranger.accessToken));
+  assert.equal(res.status, 404);
 });
 
 test('the customer still sees their own order in full', async () => {

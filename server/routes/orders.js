@@ -1055,10 +1055,14 @@ async function customerDeliveryCode(req, read) {
  * is waiting on them — while the order is still on `visibilityFilter`'s list
  * for this caller, same as every other read here.
  *
- * Rider-only, not customer-facing: a shop packing an order has a legitimate
- * reason to know whether the pickup is two minutes away, the same reason
- * `redactForViewer` draws the opposite line for the customer's own address —
- * an operational agent's position is not the private fact a stranger's home is.
+ * The customer sees it too, but ONLY while the order is `Out for Delivery` —
+ * the one leg where the rider is carrying their goods to their door. Before
+ * that, the rider may be on someone else's job, and after it, where the rider
+ * goes is none of this customer's business. The status check lives in the
+ * query, so a delivered or cancelled order answers 404, not a position. A shop
+ * packing an order has the same legitimate reason to know whether the pickup
+ * is two minutes away; an operational agent's position on a live job is not
+ * the private fact a stranger's home is (`redactForViewer` draws that line).
  *
  * `null` covers three unremarkable states alike — no rider assigned yet, one
  * assigned but no GPS fix yet, or a fix old enough that dispatch itself would
@@ -1069,10 +1073,14 @@ async function customerDeliveryCode(req, read) {
 router.get(
   '/:id/rider-location',
   requireAuth,
-  requireRole('shopkeeper', 'market_owner', 'developer'),
+  requireRole('customer', 'shopkeeper', 'market_owner', 'developer'),
   validate({ params: z.object({ id: fields.objectId }).strict() }),
   async (req, res) => {
-    const order = await Order.findOne({ _id: req.valid.params.id, ...(await visibilityFilter(req.user)) })
+    const scope =
+      req.user.role === 'customer'
+        ? { customer: req.user._id, status: 'Out for Delivery' }
+        : await visibilityFilter(req.user);
+    const order = await Order.findOne({ _id: req.valid.params.id, ...scope })
       .select('assignedTo')
       .lean();
     if (!order) throw new ApiError(404, 'Order not found.', 'NOT_FOUND');
