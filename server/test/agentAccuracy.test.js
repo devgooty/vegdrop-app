@@ -520,3 +520,55 @@ test('blind customer messages: the bar the router must clear', async () => {
   assert.ok((tally.dishExact + tally.dishListed) / tally.dishTotal >= 0.98, `dish found ${tally.dishExact + tally.dishListed}/${tally.dishTotal}`);
   assert.ok(tally.otherPass / tally.otherTotal >= 0.95, `other intents ${tally.otherPass}/${tally.otherTotal}: ${tally.otherFail.join(' | ')}`);
 });
+
+/* ------------------------------------------- 4. messages in Indian scripts */
+
+/**
+ * The same bar, for text in Telugu, Hindi, Tamil, Kannada, Malayalam and
+ * Punjabi letters — what the mic returns when its language is set. Every one
+ * of these used to get "I can only read English letters". The fixture was
+ * written before `romanize.js` and is not edited to fit it.
+ */
+test('messages in Indian scripts reach the right dish or vegetables', async () => {
+  const cases = require('./fixtures/agentEvalsScripts.json').cases;
+  const wrong = [];
+  const missed = [];
+  let exact = 0;
+  let dishes = 0;
+  for (const c of cases) {
+    const res = await ask(c.text);
+    assert.ok(!/English letters/.test(res.reply), `still refused: ${c.text}`);
+    const card = recipeCard(res);
+    if (c.intent === 'unknown_dish') {
+      if (card) wrong.push(`${c.text} → ${card.id} (not in the book)`);
+      continue;
+    }
+    if (c.intent === 'dish') {
+      const want = c.anyOf || [c.recipeId];
+      dishes += 1;
+      if (card) (want.includes(card.id) ? (exact += 1) : wrong.push(`${c.text} → ${card.id}`));
+      else if (!matchIds(res).some((id) => want.includes(id))) missed.push(`${c.text} → ${res.reply.split('\n')[0].slice(0, 50)}`);
+      continue;
+    }
+    // "have": the vegetables named must be the ones heard.
+    const heard = recipes.extractVegetables(require('../services/agent/romanize').romanizeForRouter(c.text));
+    for (const veg of c.vegetables) if (!heard.includes(veg)) missed.push(`${c.text} → heard ${heard.join(',')}`);
+  }
+  assert.deepEqual(wrong, [], 'confidently answered with the wrong dish');
+  assert.ok(exact / dishes >= 0.95, `dish exact ${exact}/${dishes}; missed: ${missed.join(' | ')}`);
+  assert.ok(missed.length <= 2, `missed: ${missed.join(' | ')}`);
+});
+
+test('romanizing leaves Latin text exactly as typed', () => {
+  const { romanizeForRouter } = require('../services/agent/romanize');
+  for (const text of ['karela fry kaise banaye', 'I have potato & cauliflower!', 'order 2 kg tomato', '']) {
+    assert.equal(romanizeForRouter(text), text);
+  }
+  // Mixed: only the Indian-script words change.
+  assert.equal(romanizeForRouter('order టమాటా 2 kg'), 'order tamata 2 kg');
+});
+
+test('a script the router cannot read is told so, not told it sent nothing', async () => {
+  const res = await ask('番茄炒蛋');
+  assert.match(res.reply, /Indian scripts/);
+});

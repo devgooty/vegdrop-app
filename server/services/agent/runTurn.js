@@ -7,6 +7,7 @@ const proposals = require('./proposals');
 const tools = require('./tools');
 const { SYSTEM_PROMPT } = require('./systemPrompt');
 const { languageInstruction } = require('./languages');
+const { romanizeForRouter } = require('./romanize');
 
 /**
  * One assistant turn.
@@ -345,7 +346,10 @@ async function haveReply(session, vegetables) {
 }
 
 async function runLocalTurn(user, messages, context = {}) {
-  const text = lastUserText(messages);
+  /* Telugu, Hindi, Tamil… letters become the Latin spellings the router
+     reads — what a phone's recogniser returns when set to that language.
+     Latin text passes through unchanged. See romanize.js. */
+  const text = romanizeForRouter(lastUserText(messages));
   const norm = recipes.normalize(text);
   const session = proposals.getSession(user._id);
   const wordCount = norm ? norm.split(' ').length : 0;
@@ -354,11 +358,12 @@ async function runLocalTurn(user, messages, context = {}) {
   if (servings) session.servings = servings;
 
   if (!norm) {
-    // Not "say something": a message in Telugu or Devanagari script normalizes
-    // away to nothing, and telling that customer they sent nothing is wrong.
+    // Not "say something": a message in a script romanize.js does not read
+    // (Arabic, Chinese…) normalizes away to nothing, and telling that customer
+    // they sent nothing is wrong. Indian scripts no longer land here.
     if (/\p{L}/u.test(text)) {
       return reply(
-        "Sorry — I can only read messages typed in English letters at the moment. Please write the dish or vegetable that way (for example *gutti vankaya*, *aloo gobi*), and I'll help."
+        "Sorry — I can read English letters and Indian scripts (Telugu, Hindi, Tamil and others), but not this one yet. Please write the dish or vegetable that way (for example *gutti vankaya*, *aloo gobi*), and I'll help."
       );
     }
     return reply('Tell me a dish you want to cook, or the vegetables you have.');

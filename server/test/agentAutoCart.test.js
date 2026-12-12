@@ -93,3 +93,20 @@ test('"order" after a recipe fills the cart and leaves nothing to confirm', asyn
   assert.equal(yes.status, 200, JSON.stringify(yes.body));
   assert.equal(await Order.countDocuments({}), 0, 'no order may come from a carted preview');
 });
+
+test('an order in Hindi letters fills the cart too, with no model', async () => {
+  const customer = await authenticatedUser('customer');
+  await seed();
+  const first = await chat(customer.accessToken, [{ role: 'user', content: 'आलू टमाटर की सब्जी' }]);
+  assert.equal(first.status, 200);
+  assert.ok(first.body.data.cards?.some((c) => c.type === 'recipe' && c.id === 'potato-tomato-curry'), first.body.data.reply);
+
+  const order = await chat(customer.accessToken, [
+    { role: 'user', content: 'आलू टमाटर की सब्जी' },
+    { role: 'assistant', content: first.body.data.reply },
+    { role: 'user', content: 'ऑर्डर करो' },
+  ]);
+  assert.equal(order.status, 200, JSON.stringify(order.body));
+  assert.equal(order.body.data.proposedOrder?.cartAction, 'added_to_cart', order.body.data.reply);
+  assert.equal(await Order.countDocuments({}), 0);
+});
