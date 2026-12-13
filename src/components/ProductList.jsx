@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Star, Plus, Minus, ChevronRight, Eye } from 'lucide-react';
 import { useLanguage } from '../i18n/LanguageContext';
+import NotifyMeButton from './NotifyMeButton';
 import { productName, productWeight, categoryTitle } from '../i18n/catalog';
 import { packOptions, packLineId } from '../services/packs';
 import { dedupeByCatalogItem } from '../services/products';
@@ -244,12 +245,7 @@ function ProductCard({
         </div>
 
         {item.stock === 0 ? (
-          <button
-            disabled
-            className="bg-gray-200 text-gray-400 font-bold px-2 py-1 rounded-xl text-[11.5px] cursor-not-allowed"
-          >
-            {t('product.soldOut')}
-          </button>
+          <NotifyMeButton productId={item.id} />
         ) : inCart ? (
           <div className="skeuo-btn-emerald flex items-center rounded-xl p-0.5 shadow-sm" onClick={(e) => e.stopPropagation()}>
             <button

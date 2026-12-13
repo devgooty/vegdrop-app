@@ -382,6 +382,13 @@ const STRINGS = {
 
   // --- Product card / detail --------------------------------------------------
   'product.add': { en: 'Add', hi: 'जोड़ें', te: 'చేర్చు' },
+  'stockAlert.notifyMe': { en: 'Notify me', hi: 'मुझे बताएं', te: 'నాకు తెలియజేయండి' },
+  'stockAlert.on': { en: 'Notifying', hi: 'सूचना चालू', te: 'తెలియజేస్తాం' },
+  'stockAlert.following': { en: "We'll tell you when it's back in stock.", hi: 'स्टॉक में आने पर हम बताएंगे।', te: 'స్టాక్ వచ్చినప్పుడు మేము తెలియజేస్తాం.' },
+  'stockAlert.signIn': { en: 'Sign in to get back-in-stock alerts.', hi: 'स्टॉक अलर्ट के लिए साइन इन करें।', te: 'స్టాక్ అలర్ట్‌ల కోసం సైన్ ఇన్ చేయండి.' },
+  'stockAlert.tooMany': { en: 'You are already following 50 items.', hi: 'आप पहले से 50 सामान फ़ॉलो कर रहे हैं।', te: 'మీరు ఇప్పటికే 50 వస్తువులను ఫాలో చేస్తున్నారు.' },
+  'stockAlert.failed': { en: 'Could not save. Try again.', hi: 'सेव नहीं हुआ। फिर कोशिश करें।', te: 'సేవ్ కాలేదు. మళ్లీ ప్రయత్నించండి.' },
+  'stockAlert.back': { en: '{name} is back in stock!', hi: '{name} फिर से स्टॉक में है!', te: '{name} మళ్లీ స్టాక్‌లో ఉంది!' },
   'product.soldOut': { en: 'Sold Out', hi: 'स्टॉक ख़त्म', te: 'స్టాక్ అయిపోయింది' },
   'product.organic': { en: 'Organic', hi: 'जैविक', te: 'సేంద్రియం' },
   'product.today': { en: 'Today', hi: 'आज', te: 'ఈరోజు' },

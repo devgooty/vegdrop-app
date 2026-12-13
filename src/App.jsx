@@ -77,6 +77,7 @@ import { fetchWallet, topUpWallet } from './services/wallet';
 import { updateUser, deleteMyAccount, setUserAvatar } from './services/users';
 import { ApiRequestError, NetworkError } from './services/apiClient';
 import { RUPEES_PER_BATCH, TOKENS_PER_BATCH } from './services/rewards';
+import { startStockAlerts, stopStockAlerts } from './services/stockAlerts';
 
 /**
  * ShopkeeperPanel and DeliveryPanel live in their own hash-routed apps — not
@@ -688,6 +689,31 @@ export default function App() {
   useBackLayer((activeTab === 'login' || activeTab === 'signup') && !user, () =>
     setActiveTab(returnTabRef.current)
   );
+
+  /**
+   * Back-in-stock alerts: when a customer session exists, claim whatever came
+   * back since last time and tell them, then load what is still followed so
+   * every "Notify me" button shows the right state. Signed out, the set is
+   * cleared and those buttons ask the guest to sign in.
+   */
+  useEffect(() => {
+    if (isRestoringSession) return undefined;
+    if (user?.role !== 'customer') {
+      stopStockAlerts();
+      return undefined;
+    }
+    let cancelled = false;
+    startStockAlerts()
+      .then((back) => {
+        if (cancelled) return;
+        for (const p of back) toast.success(t('stockAlert.back', { name: productName(p, language) }));
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isRestoringSession, user?.id, user?.role]);
 
   /**
    * Initial load.

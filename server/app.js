@@ -22,6 +22,7 @@ const kycRoutes = require('./routes/kyc');
 const productRoutes = require('./routes/products');
 const catalogSuggestionRoutes = require('./routes/catalogSuggestions');
 const orderRoutes = require('./routes/orders');
+const stockAlertRoutes = require('./routes/stockAlerts');
 const scheduleRoutes = require('./routes/schedules');
 const userRoutes = require('./routes/users');
 const walletRoutes = require('./routes/wallet');
@@ -355,6 +356,7 @@ function createApp() {
   app.use('/api/products', productRoutes);
   app.use('/api/catalog-suggestions', catalogSuggestionRoutes);
   app.use('/api/orders', orderRoutes);
+  app.use('/api/stock-alerts', stockAlertRoutes);
   app.use('/api/schedules', scheduleRoutes);
   app.use('/api/users', userRoutes);
   app.use('/api/wallet', walletRoutes);
