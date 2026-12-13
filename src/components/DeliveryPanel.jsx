@@ -88,6 +88,20 @@ export default function DeliveryPanel({ user, orders, onVerifyPickup, onVerifyDe
    * was simply never read.
    */
   const [isOnline, setIsOnline] = useState(isOnDuty(user?.dutyStatus));
+
+  /**
+   * Whether this rider may take work yet.
+   *
+   * `User.toPublicJSON` has carried `riderApproval` on the session precisely so
+   * this screen could say "you are waiting" before asking for anything — and
+   * nothing read it. A pending rider was shown a "Go on duty" button that the
+   * server refused every single time (RIDER_NOT_APPROVED), which is a button
+   * that only ever produces an error. Absent means an older API, and is treated
+   * as approved: the server is the gate, this is only what to draw.
+   */
+  const approval = user?.role === 'delivery' && user?.riderApproval
+    ? { status: user.riderApproval.status, reason: user.riderApproval.reason }
+    : { status: 'approved', reason: null };
   const [isSavingDuty, setIsSavingDuty] = useState(false);
   const [dutyError, setDutyError] = useState(null);
 
@@ -119,7 +133,14 @@ export default function DeliveryPanel({ user, orders, onVerifyPickup, onVerifyDe
         await setDutyStatus(next ? 'online' : 'offline');
       } catch (err) {
         setIsOnline(previous);
-        setDutyError(err?.message || 'Could not change your duty status. Try again.');
+        // Which way it failed decides the heading. It always said "Still on
+        // duty", written for the one refusal anyone had in mind (going off
+        // mid-delivery) — so a rider refused going ON was told, under a card
+        // reading "Off duty", that they were still on it.
+        setDutyError({
+          message: err?.message || 'Could not change your duty status. Try again.',
+          wanted: next ? 'online' : 'offline',
+        });
       } finally {
         setIsSavingDuty(false);
       }
@@ -299,6 +320,7 @@ export default function DeliveryPanel({ user, orders, onVerifyPickup, onVerifyDe
             onSetOnline={handleSetOnline}
             isSavingDuty={isSavingDuty}
             dutyError={dutyError}
+            approval={approval}
             agentCoords={agentCoords}
             locationError={locationError}
             deliveredToday={deliveredToday.length}
@@ -310,6 +332,7 @@ export default function DeliveryPanel({ user, orders, onVerifyPickup, onVerifyDe
         {activeTab === 'orders' && (
           <OrdersTab
             isOnline={isOnline}
+            approval={approval}
             onSetOnline={handleSetOnline}
             isSavingDuty={isSavingDuty}
             agentCoords={agentCoords}
@@ -359,7 +382,9 @@ export default function DeliveryPanel({ user, orders, onVerifyPickup, onVerifyDe
 // Home
 // ---------------------------------------------------------------------------
 
-function HomeTab({ user, isOnline, onSetOnline, isSavingDuty, dutyError, agentCoords, locationError, deliveredToday, deliveredTotal, setActiveTab }) {
+function HomeTab({ user, isOnline, onSetOnline, isSavingDuty, dutyError, approval, agentCoords, locationError, deliveredToday, deliveredTotal, setActiveTab }) {
+  const waiting = approval?.status === 'pending';
+  const refused = approval?.status === 'rejected';
   return (
     <div className="space-y-5 animate-fade-in">
       {/*
@@ -389,7 +414,7 @@ function HomeTab({ user, isOnline, onSetOnline, isSavingDuty, dutyError, agentCo
             <div className="min-w-0">
               <p className={`text-[12px] font-black uppercase tracking-[0.14em] flex items-center gap-1.5 ${isOnline ? 'text-[#A8D5B5]' : 'text-white/55'}`}>
                 <span className={`w-2 h-2 rounded-full ${isOnline ? 'bg-[#8FCB9B] animate-pulse' : 'bg-white/40'}`} aria-hidden="true" />
-                {isOnline ? 'On duty' : 'Off duty'}
+                {isOnline ? 'On duty' : waiting ? 'Waiting for approval' : refused ? 'Not approved' : 'Off duty'}
               </p>
               <h2 className="text-[1.2rem] font-black truncate leading-tight mt-0.5">
                 {user ? user.name : 'Delivery Partner'}
@@ -402,6 +427,31 @@ function HomeTab({ user, isOnline, onSetOnline, isSavingDuty, dutyError, agentCo
             </div>
           </div>
 
+          {!isOnline && (waiting || refused) ? (
+            <div className="mt-4 rounded-2xl bg-white/10 border border-white/15 p-4">
+              <p className="font-black text-[15px] flex items-center gap-2">
+                {waiting ? <Clock className="w-4 h-4 shrink-0" /> : <AlertTriangle className="w-4 h-4 shrink-0" />}
+                {waiting ? 'Your account is being checked' : 'Your account was not approved'}
+              </p>
+              <p className="text-[13.5px] text-white/70 mt-1.5 leading-relaxed">
+                {waiting
+                  ? 'You can go on duty once VegDrop approves it. We will not offer you pickups before then.'
+                  : approval.reason || 'Contact VegDrop to find out why.'}
+              </p>
+              {waiting && (
+                // A reload re-reads the session from the refresh cookie, which
+                // is where the approval status arrives.
+                <button
+                  type="button"
+                  onClick={() => window.location.reload()}
+                  className="mt-3 text-[13.5px] font-black text-white bg-white/15 px-4 py-2 rounded-xl active:scale-95 transition"
+                >
+                  Check again
+                </button>
+              )}
+            </div>
+          ) : (
+          <>
           <p className="text-[13.5px] text-white/65 mt-4 leading-relaxed">
             {isOnline
               ? 'Nearby markets can see you. New pickups land here first.'
@@ -428,6 +478,8 @@ function HomeTab({ user, isOnline, onSetOnline, isSavingDuty, dutyError, agentCo
               ? isOnline ? 'Going off duty…' : 'Going on duty…'
               : isOnline ? 'Go off duty' : 'Go on duty'}
           </button>
+          </>
+          )}
         </div>
       </section>
 
@@ -456,8 +508,10 @@ function HomeTab({ user, isOnline, onSetOnline, isSavingDuty, dutyError, agentCo
         <div className="bg-[#FCECEC] border border-[#E8C4C4] rounded-2xl p-4 flex items-start gap-3">
           <AlertTriangle className="w-5 h-5 text-[#9B3A3A] shrink-0 mt-0.5" />
           <div className="min-w-0">
-            <h3 className="font-bold text-[#6B2424] text-sm mb-0.5">Still on duty</h3>
-            <p className="text-xs text-[#8A3A3A] leading-relaxed">{dutyError}</p>
+            <h3 className="font-bold text-[#6B2424] text-sm mb-0.5">
+              {dutyError.wanted === 'online' ? 'Could not go on duty' : 'Still on duty'}
+            </h3>
+            <p className="text-xs text-[#8A3A3A] leading-relaxed">{dutyError.message}</p>
           </div>
         </div>
       )}
@@ -519,8 +573,9 @@ function HomeTab({ user, isOnline, onSetOnline, isSavingDuty, dutyError, agentCo
  * their own jobs, since `visibilityFilter` returns nobody else's — and leaves
  * the unclaimed pool out, because that is the part going on duty is for.
  */
-function OrdersTab({ isOnline, onSetOnline, isSavingDuty, agentCoords, legacyJobs, onVerifyPickup, onVerifyDelivery, onAcceptShopOrder, onDeclineShopOrder }) {
+function OrdersTab({ isOnline, approval, onSetOnline, isSavingDuty, agentCoords, legacyJobs, onVerifyPickup, onVerifyDelivery, onAcceptShopOrder, onDeclineShopOrder }) {
   const visibleJobs = isOnline ? legacyJobs : legacyJobs.filter((o) => o.assignedTo);
+  const mayWork = !approval || approval.status === 'approved';
 
   return (
     <div className="space-y-5 animate-fade-in">
@@ -530,11 +585,17 @@ function OrdersTab({ isOnline, onSetOnline, isSavingDuty, agentCoords, legacyJob
             <Truck className="w-5 h-5" />
           </span>
           <div className="min-w-0 flex-1">
-            <h3 className="font-black text-[#1B4D3E] text-[15px] leading-tight">You are off duty</h3>
-            <p className="text-[13px] text-[#8A7E6B] leading-snug mt-0.5">No new pickups until you go on duty.</p>
+            <h3 className="font-black text-[#1B4D3E] text-[15px] leading-tight">
+              {mayWork ? 'You are off duty' : approval?.status === 'rejected' ? 'Account not approved' : 'Waiting for approval'}
+            </h3>
+            <p className="text-[13px] text-[#8A7E6B] leading-snug mt-0.5">
+              {mayWork ? 'No new pickups until you go on duty.' : 'No pickups until VegDrop approves your account.'}
+            </p>
           </div>
           {/* Right here, not "go to Home" — the rider is looking at this list
-              because they want work. */}
+              because they want work. Not offered to a rider the server will
+              refuse: a button that can only fail is worse than none. */}
+          {mayWork && (
           <button
             type="button"
             onClick={() => onSetOnline(true)}
@@ -543,6 +604,7 @@ function OrdersTab({ isOnline, onSetOnline, isSavingDuty, agentCoords, legacyJob
           >
             {isSavingDuty ? 'Going…' : 'Go on duty'}
           </button>
+          )}
         </div>
       )}
 

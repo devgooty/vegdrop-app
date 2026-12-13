@@ -186,7 +186,13 @@ export default function DeliveryApp() {
    * every status change below, just surfaced where the bell already is.
    */
   const seenOfferIds = useRef(new Set());
+  // An account still waiting for approval (or refused) cannot accept — the
+  // server answers RIDER_NOT_APPROVED — so "accept or decline" would ask for
+  // the one thing it may not do, right under a card saying it gets no offers.
+  // A missing riderApproval is an older session payload: treat as approved.
+  const approvalStatus = user?.riderApproval?.status || 'approved';
   useEffect(() => {
+    if (approvalStatus !== 'approved') return;
     const pending = orders.filter((o) => o.assignedTo && !o.riderAccepted && o.status === 'Preparing');
     for (const order of pending) {
       const key = order.serverId || order.id;
@@ -197,7 +203,7 @@ export default function DeliveryApp() {
         { id: key, message: `New pickup at ${order.shopName || 'a shop'} — accept or decline` },
       ]);
     }
-  }, [orders]);
+  }, [orders, approvalStatus]);
 
   /**
    * UX gate on the server-verified role. The API authorizes every request

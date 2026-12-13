@@ -406,6 +406,42 @@ export default function ShopkeeperApp() {
     }
   }, [toast]);
 
+  /**
+   * Take a listing off the shop — on the server.
+   *
+   * The panel's delete button used to filter the row out of local state and
+   * nothing else. The listing stayed live: customers could still see and order
+   * it, and it came back on the next reload, so the shopkeeper's "deleted"
+   * item was being sold behind their back. A shopkeeper may not hard-delete
+   * (DELETE /products/:id is market_owner/developer, and is a soft delete
+   * anyway), but PATCH accepts `isActive: false` on their own listing, which
+   * is exactly that soft delete scoped to what they own.
+   */
+  const handleRemoveProduct = useCallback(async (productId) => {
+    try {
+      await updateProduct(productId, { isActive: false });
+      setProducts((prev) => prev.filter((p) => p.id !== productId));
+      toast.success('Removed from your shop.');
+      return true;
+    } catch (err) {
+      toast.error(err.message || 'Could not remove that product.');
+      return false;
+    }
+  }, [toast]);
+
+  /** One-tap stock change — "sold out" is the commonest edit a shop makes. */
+  const handleSetStock = useCallback(async (productId, stock) => {
+    try {
+      const updated = await updateStock(productId, stock);
+      setProducts((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
+      toast.success(stock === 0 ? `${updated.name} marked sold out.` : `${updated.name} back in stock.`);
+      return true;
+    } catch (err) {
+      toast.error(err.message || 'Could not change the stock.');
+      return false;
+    }
+  }, [toast]);
+
   const handleOrderAccepted = useCallback((order) => {
     setDeliveryNotifications(prev => {
       if (prev.find(n => n.id === order.id)) return prev;
@@ -531,20 +567,16 @@ export default function ShopkeeperApp() {
 
   return (
     <>
-      {needsShopLocation ? (
+      {/*
+        The location banner stays above every tab: without a pin the shop is not
+        findable at all, so it is worth the space everywhere. The join-a-market
+        invitation was a bar of the same weight on every tab too — above the
+        product list, the order list, the bank form — for something that is an
+        occasional choice, not a problem. It is now a card on Home only
+        (`onJoinMarket`), and still waits until there is a pin.
+      */}
+      {needsShopLocation && (
         <ShopLocationBanner shop={shopProfile} onSaved={handleShopLocationSaved} />
-      ) : (
-        <div className="bg-[#0B7A37] text-white px-4 py-3 flex items-center justify-between gap-3">
-          <p className="text-xs font-medium leading-snug">
-            Trading at a vegetable market? Join it to receive orders from customers nearby.
-          </p>
-          <button
-            onClick={() => setShowJoin(true)}
-            className="shrink-0 bg-white text-[#0B7A37] text-xs font-bold px-3 py-1.5 rounded-lg"
-          >
-            Join a market
-          </button>
-        </div>
       )}
       <ShopkeeperPanel
         user={user}
@@ -555,6 +587,9 @@ export default function ShopkeeperApp() {
         categories={categories}
         onAddProduct={handleAddProduct}
         onEditProduct={handleEditProduct}
+        onRemoveProduct={handleRemoveProduct}
+        onJoinMarket={needsShopLocation ? undefined : () => setShowJoin(true)}
+        onSetStock={handleSetStock}
         onUpdateOrderStatus={handleUpdateOrderStatus}
         onOrderAccepted={handleOrderAccepted}
         onLogout={handleLogout}

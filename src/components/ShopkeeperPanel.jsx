@@ -80,7 +80,7 @@ function KycGateBanner({ kyc, onOpenKyc }) {
   );
 }
 
-export default function ShopkeeperPanel({ user, orders, shopProfile = null, products, setProducts, categories = [], onAddProduct, onEditProduct, onUpdateOrderStatus, onOrderAccepted, onLogout, onSyncOrders, kyc = null, onOpenKyc, onUserUpdated }) {
+export default function ShopkeeperPanel({ user, orders, shopProfile = null, products, setProducts, categories = [], onAddProduct, onEditProduct, onRemoveProduct, onSetStock, onJoinMarket, onUpdateOrderStatus, onOrderAccepted, onLogout, onSyncOrders, kyc = null, onOpenKyc, onUserUpdated }) {
   const { t } = useLanguage();
 
   // UX gate only. Every catalog write is authorized again by the API.
@@ -638,11 +638,31 @@ export default function ShopkeeperPanel({ user, orders, shopProfile = null, prod
     }
   };
 
-  const handleDeleteProduct = (id) => {
-    if (window.confirm("Are you sure you want to delete this product?")) {
-      if (setProducts) {
-        setProducts(prev => prev.filter(p => p.id !== id));
-      }
+  /**
+   * Remove a listing for real. This used to drop the row from local state
+   * only, so the product stayed on sale — see `handleRemoveProduct` in
+   * ShopkeeperApp. The confirm says what removing actually does.
+   */
+  const [removingId, setRemovingId] = useState(null);
+  const handleDeleteProduct = async (product) => {
+    if (!onRemoveProduct || removingId) return;
+    if (!window.confirm(`Remove ${product.name} from your shop?\n\nCustomers will stop seeing it.`)) return;
+    setRemovingId(product.id);
+    try {
+      await onRemoveProduct(product.id);
+    } finally {
+      setRemovingId(null);
+    }
+  };
+
+  const [stockBusyId, setStockBusyId] = useState(null);
+  const handleMarkSoldOut = async (product) => {
+    if (!onSetStock || stockBusyId) return;
+    setStockBusyId(product.id);
+    try {
+      await onSetStock(product.id, 0);
+    } finally {
+      setStockBusyId(null);
     }
   };
 
@@ -859,6 +879,24 @@ export default function ShopkeeperPanel({ user, orders, shopProfile = null, prod
               </button>
             </div>
           </div>
+        </div>
+      )}
+
+      {onJoinMarket && (
+        <div className="bg-[#0B7A37] text-white rounded-2xl p-4 flex items-center gap-3">
+          <span className="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
+            <Store className="w-5 h-5" />
+          </span>
+          <p className="flex-1 min-w-0 text-[13.5px] font-semibold leading-snug">
+            Trading at a vegetable market? Join it to get orders from nearby customers.
+          </p>
+          <button
+            type="button"
+            onClick={onJoinMarket}
+            className="shrink-0 bg-white text-[#0B7A37] text-[13px] font-extrabold px-3 py-2 rounded-xl active:scale-95 transition"
+          >
+            Join
+          </button>
         </div>
       )}
 
@@ -1178,63 +1216,103 @@ export default function ShopkeeperPanel({ user, orders, shopProfile = null, prod
             !product.catalogItem &&
             (!suggestion || suggestion.status === 'rejected');
           return (
-            <div key={product.id} className="skeuo-card rounded-2xl p-3.5 flex gap-3.5 items-center">
+            <div key={product.id} className="skeuo-card rounded-2xl p-3 flex gap-3 items-start">
               {product.image ? (
                 <img
                   src={product.image}
-                  alt={product.name}
-                  className="w-[4.5rem] h-[4.5rem] object-cover rounded-xl border border-[#E5DFD1] shrink-0"
-                  onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                  alt=""
+                  className="w-14 h-14 object-cover rounded-xl border border-[#E5DFD1] shrink-0 bg-[#F3EFE6]"
+                  onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }}
                 />
               ) : (
-                <div className="w-[4.5rem] h-[4.5rem] rounded-xl bg-[#F3EFE6] border border-[#E5DFD1] flex items-center justify-center shrink-0">
-                  <Camera className="w-6 h-6 text-[#C4BBA8]" />
+                <div className="w-14 h-14 rounded-xl bg-[#F3EFE6] border border-[#E5DFD1] flex items-center justify-center shrink-0">
+                  <Camera className="w-5 h-5 text-[#C4BBA8]" />
                 </div>
               )}
               <div className="flex-1 min-w-0">
-                <h3 className="font-vintage font-bold text-[#23201C] truncate">{product.name}</h3>
-                <p className="text-xs text-[#6B6560] font-bold mb-1.5">₹{product.price} / {product.weight}</p>
-                {(product.stock ?? 0) <= 0 ? (
-                  <span className="text-[10.5px] font-extrabold bg-red-100 text-red-700 px-2 py-0.5 rounded-md">OUT OF STOCK</span>
-                ) : (
-                  <span className="text-[10.5px] font-extrabold bg-[#E8F5EC] text-[#0B7A37] px-2 py-0.5 rounded-md">IN STOCK ({product.stock})</span>
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <h3 className="font-vintage font-bold text-[15px] text-[#23201C] truncate">{product.name}</h3>
+                    <p className="text-[13px] text-[#6B6560] font-bold">₹{product.price} / {product.weight}</p>
+                  </div>
+                  {/* Edit and remove side by side, smaller, and remove in grey:
+                      a red bin directly under the pencil, the same size, was one
+                      slip of the thumb from the wrong one. */}
+                  <div className="flex gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => openProductEditor(product)}
+                      aria-label={`Edit ${product.name}`}
+                      className="p-2 bg-[#FFFDF9] border border-[#E0D9C8] text-[#4A453F] rounded-xl active:scale-90 transition-transform"
+                    >
+                      <Edit className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteProduct(product)}
+                      disabled={removingId === product.id}
+                      aria-label={`Remove ${product.name}`}
+                      className="p-2 bg-[#FFFDF9] border border-[#E0D9C8] text-[#9A948A] rounded-xl active:scale-90 transition-transform disabled:opacity-50"
+                    >
+                      {removingId === product.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
+                    </button>
+                  </div>
+                </div>
+
+                {/* Status on one line instead of four stacked ones. */}
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1.5">
+                  {(product.stock ?? 0) <= 0 ? (
+                    <span className="text-[11px] font-extrabold bg-red-100 text-red-700 px-2 py-0.5 rounded-md">SOLD OUT</span>
+                  ) : (
+                    <span className="text-[11px] font-extrabold bg-[#E8F5EC] text-[#0B7A37] px-2 py-0.5 rounded-md">{product.stock} IN STOCK</span>
+                  )}
+                  {product.catalogItem ? (
+                    <span className="text-[11.5px] text-[#1B4D3E] font-bold">From catalog</span>
+                  ) : suggestion?.status === 'pending' ? (
+                    <span className="text-[11.5px] text-amber-700 font-bold">Suggested — waiting</span>
+                  ) : suggestion?.status === 'rejected' ? (
+                    <span className="text-[11.5px] text-[#6B6560] font-semibold">Suggestion rejected</span>
+                  ) : null}
+                  {formatAddedAt(product.createdAt) && (
+                    <span className="text-[11.5px] text-[#9A948A] font-semibold">· {formatAddedAt(product.createdAt)}</span>
+                  )}
+                </div>
+
+                {canUpdateStock && (
+                  <div className="flex flex-wrap gap-2 mt-2.5">
+                    {/* The commonest edit a vegetable shop makes all day is
+                        "that's finished". It took the full edit form; now it is
+                        one tap. Restocking needs a number, so it opens the form. */}
+                    {(product.stock ?? 0) > 0 ? (
+                      <button
+                        type="button"
+                        onClick={() => handleMarkSoldOut(product)}
+                        disabled={stockBusyId === product.id}
+                        className="text-[12.5px] font-extrabold text-stone-700 bg-white border border-stone-300 px-3 py-1.5 rounded-lg active:scale-95 transition disabled:opacity-50"
+                      >
+                        {stockBusyId === product.id ? 'Saving…' : 'Mark sold out'}
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => openProductEditor(product)}
+                        className="text-[12.5px] font-extrabold text-[#0B7A37] bg-[#E8F5EC] border border-[#BFE3CB] px-3 py-1.5 rounded-lg active:scale-95 transition"
+                      >
+                        Restock
+                      </button>
+                    )}
+                    {canSuggest && (
+                      <button
+                        type="button"
+                        onClick={() => handleSuggestListing(product)}
+                        disabled={suggestBusyId === product.id}
+                        className="text-[12.5px] font-extrabold text-[#1B4D3E] bg-[#EAE4D7] border border-[#D5CDBC] px-3 py-1.5 rounded-lg disabled:opacity-50"
+                      >
+                        {suggestBusyId === product.id ? 'Sending…' : 'Suggest for catalog'}
+                      </button>
+                    )}
+                  </div>
                 )}
-                {product.catalogItem ? (
-                  <p className="text-[11px] text-[#1B4D3E] font-bold mt-1">From catalog</p>
-                ) : suggestion?.status === 'pending' ? (
-                  <p className="text-[11px] text-amber-700 font-bold mt-1">Suggested — waiting</p>
-                ) : suggestion?.status === 'rejected' ? (
-                  <p className="text-[11px] text-[#6B6560] font-semibold mt-1">Suggestion rejected</p>
-                ) : null}
-                {formatAddedAt(product.createdAt) && (
-                  <p className="text-[11px] text-[#9A948A] font-semibold mt-1">{formatAddedAt(product.createdAt)}</p>
-                )}
-                {canSuggest && canUpdateStock && (
-                  <button
-                    type="button"
-                    onClick={() => handleSuggestListing(product)}
-                    disabled={suggestBusyId === product.id}
-                    className="mt-2 text-[11px] font-extrabold text-[#1B4D3E] bg-[#EAE4D7] border border-[#D5CDBC] px-2.5 py-1 rounded-lg disabled:opacity-50"
-                  >
-                    {suggestBusyId === product.id ? 'Sending…' : 'Suggest for catalog'}
-                  </button>
-                )}
-              </div>
-              <div className="flex flex-col gap-2">
-                <button
-                  type="button"
-                  onClick={() => openProductEditor(product)}
-                  className="p-2 bg-[#FFFDF9] border border-[#E0D9C8] text-[#6B6560] rounded-xl active:scale-90 transition-transform"
-                >
-                  <Edit className="w-4 h-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleDeleteProduct(product.id)}
-                  className="p-2 bg-red-50 border border-red-100 text-red-600 rounded-xl active:scale-90 transition-transform"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
               </div>
             </div>
           );
