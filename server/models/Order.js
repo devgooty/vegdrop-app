@@ -378,6 +378,19 @@ const orderSchema = new mongoose.Schema(
       ],
     },
 
+    /**
+     * A tip the customer gave the rider after delivery, from their wallet. All
+     * of it goes to the rider; the platform takes nothing from a tip. Unset
+     * until given, and given at most once.
+     */
+    tip: {
+      type: new mongoose.Schema(
+        { amountPaise: { type: Number, min: 1, required: true }, at: { type: Date, default: Date.now } },
+        { _id: false }
+      ),
+      default: undefined,
+    },
+
     statusHistory: [
       {
         status: { type: String, enum: ORDER_STATUSES, required: true },

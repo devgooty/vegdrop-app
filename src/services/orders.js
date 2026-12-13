@@ -38,6 +38,7 @@ export function toUiOrder(order) {
     serverId: order.id,
     /** `{ stars, comment, at }` once the customer has rated it; null before. */
     rating: order.rating?.stars ? order.rating : null,
+    tip: order.tip?.amountPaise ? order.tip.amountPaise / 100 : null,
     customerName: order.customerName,
     phone: order.phone,
     address: order.address,
@@ -430,4 +431,10 @@ export async function reportOrderIssue(orderId, { kind, note = '', items = [] })
 export async function fetchOrderTracking(orderId) {
   const result = await api.get(`/orders/${orderId}/tracking`);
   return result.data;
+}
+
+/** Tip the rider who delivered this order, in whole rupees, from the wallet. */
+export async function tipRider(orderId, amount) {
+  const result = await api.post(`/orders/${orderId}/tip`, { amount });
+  return result.data.tip;
 }

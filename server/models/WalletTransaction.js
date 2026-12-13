@@ -75,6 +75,10 @@ const walletTransactionSchema = new mongoose.Schema(
         // released by the same sweep as `stall_settlement` above.
         'delivery_settlement',
         'market_owner_settlement',
+        // A customer tipping the rider who delivered their order: one debit
+        // from the customer and one credit to the rider, same reason, keyed
+        // tip:<orderId>:from / :to (routes/orders.js POST /:id/tip).
+        'rider_tip',
       ],
     },
 

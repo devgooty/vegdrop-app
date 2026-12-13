@@ -472,6 +472,12 @@ const STRINGS = {
   'tracking.away': { en: '{km} km away', hi: '{km} किमी दूर', te: '{km} కి.మీ దూరంలో' },
   'tracking.waitingGps': { en: 'Your rider is on the way. Waiting for their location…', hi: 'राइडर रास्ते में है। उनकी लोकेशन का इंतज़ार…', te: 'రైడర్ దారిలో ఉన్నారు. వారి లొకేషన్ కోసం ఎదురుచూస్తున్నాం…' },
   'tracking.estimateNote': { en: 'Time is an estimate from distance. Traffic can change it.', hi: 'समय दूरी से अनुमान है। ट्रैफ़िक से बदल सकता है।', te: 'సమయం దూరం ఆధారంగా అంచనా. ట్రాఫిక్ వల్ల మారవచ్చు.' },
+  'tip.title': { en: 'Tip your rider', hi: 'राइडर को टिप दें', te: 'రైడర్‌కు టిప్ ఇవ్వండి' },
+  'tip.sub': { en: 'Paid from your wallet. 100% goes to the rider.', hi: 'वॉलेट से। पूरी राशि राइडर को जाती है।', te: 'వాలెట్ నుండి. మొత్తం రైడర్‌కే వెళ్తుంది.' },
+  'tip.given': { en: 'You tipped ₹{amount}. Thank you!', hi: 'आपने ₹{amount} टिप दी। धन्यवाद!', te: 'మీరు ₹{amount} టిప్ ఇచ్చారు. ధన్యవాదాలు!' },
+  'tip.thanks': { en: 'Tip sent to your rider.', hi: 'टिप राइडर को भेज दी गई।', te: 'టిప్ రైడర్‌కు పంపబడింది.' },
+  'tip.noBalance': { en: 'Not enough wallet balance. Add money first.', hi: 'वॉलेट में पैसे कम हैं। पहले पैसे जोड़ें।', te: 'వాలెట్‌లో సరిపడా బ్యాలెన్స్ లేదు. ముందు డబ్బు జోడించండి.' },
+  'tip.failed': { en: 'Could not send the tip. Try again.', hi: 'टिप नहीं भेज सके। फिर कोशिश करें।', te: 'టిప్ పంపలేకపోయాం. మళ్లీ ప్రయత్నించండి.' },
   'orders.reorder': { en: 'Order again', hi: 'फिर से ऑर्डर करें', te: 'మళ్లీ ఆర్డర్ చేయండి' },
   'toast.reorderAdded': {
     en: '{count} items added to your cart at today’s prices.',

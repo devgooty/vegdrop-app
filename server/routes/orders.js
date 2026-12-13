@@ -7,7 +7,9 @@ const Market = require('../models/Market');
 const Stall = require('../models/Stall');
 const User = require('../models/User');
 const OrderIssue = require('../models/OrderIssue');
+const wallet = require('../services/wallet');
 const config = require('../config/env');
+const { withTransaction } = require('../db/connect');
 const { ApiError } = require('../middleware/errors');
 const { validate, z, fields } = require('../middleware/validate');
 const { requireAuth, requireRole } = require('../middleware/auth');
@@ -1277,6 +1279,68 @@ router.get(
       etaMinutes = Math.max(2, Math.round(minutes));
     }
     return res.json({ data: { ...base, rider: { ...at, updatedAt: seenAt }, distanceMeters, etaMinutes } });
+  }
+);
+
+/**
+ * Tip the rider who delivered this order, from the customer's wallet.
+ *
+ * Own order, delivered, with a rider, once. The whole tip goes to the rider.
+ * Debit, credit and the order stamp run in one transaction, and both ledger
+ * entries carry per-order idempotency keys, so a double tap or a retried
+ * request moves the money once even if it races past the "already tipped"
+ * read. An empty wallet is a 402 from the ledger, and nothing is stamped.
+ */
+const TIP_MAX_RUPEES = 200;
+
+router.post(
+  '/:id/tip',
+  requireAuth,
+  requireRole('customer'),
+  validate({
+    params: z.object({ id: fields.objectId }).strict(),
+    body: z.object({ amount: z.number().int().min(5).max(TIP_MAX_RUPEES) }).strict(),
+  }),
+  async (req, res) => {
+    const { id } = req.valid.params;
+    const amountPaise = req.valid.body.amount * 100;
+
+    const order = await Order.findOne({ _id: id, customer: req.user._id }).select('status assignedTo tip').lean();
+    if (!order) throw new ApiError(404, 'Order not found.', 'NOT_FOUND');
+    if (order.status !== 'Delivered') throw new ApiError(409, 'You can tip once the order is delivered.', 'NOT_DELIVERED');
+    if (!order.assignedTo) throw new ApiError(409, 'No rider delivered this order.', 'NO_RIDER');
+    if (order.tip?.amountPaise) throw new ApiError(409, 'You already tipped for this order.', 'ALREADY_TIPPED');
+
+    const tipped = await withTransaction(async (session) => {
+      const stamped = await Order.findOneAndUpdate(
+        { _id: id, customer: req.user._id, 'tip.amountPaise': { $exists: false } },
+        { $set: { tip: { amountPaise, at: new Date() } } },
+        { returnDocument: 'after', session }
+      );
+      if (!stamped) return null;
+      await wallet.debit({
+        userId: req.user._id,
+        amountPaise,
+        reason: 'rider_tip',
+        idempotencyKey: `tip:${id}:from`,
+        order: order._id,
+        note: 'Tip for your rider',
+        session,
+      });
+      await wallet.credit({
+        userId: order.assignedTo,
+        amountPaise,
+        reason: 'rider_tip',
+        idempotencyKey: `tip:${id}:to`,
+        order: order._id,
+        note: 'Tip from a customer',
+        session,
+      });
+      return stamped;
+    });
+
+    if (!tipped) throw new ApiError(409, 'You already tipped for this order.', 'ALREADY_TIPPED');
+    return res.json({ data: { tip: { amount: amountPaise / 100, at: tipped.tip.at } } });
   }
 );
 

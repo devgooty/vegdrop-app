@@ -4,6 +4,7 @@ import { isFeatureEnabled } from '../services/apiClient';
 import { Package, Clock, IndianRupee, MapPin, ArrowRight, ShoppingBag, CalendarRange, RotateCw, RotateCcw, PauseCircle, PlayCircle, Trash2, CalendarDays, CalendarClock, Calendar as CalendarIcon, ChevronRight, Navigation, X, AlertTriangle, Lock } from 'lucide-react';
 import OrderRating from './OrderRating';
 import OrderIssueReport from './OrderIssueReport';
+import RiderTip from './RiderTip';
 import LiveRiderTracker from './LiveRiderTracker';
 import { useLanguage } from '../i18n/LanguageContext';
 import { useBackLayer } from '../hooks/useBackLayer';
@@ -413,6 +414,7 @@ export default function CustomerOrders({
 
                   {order.status === 'Delivered' && <OrderRating order={order} />}
                   {order.status === 'Delivered' && <OrderIssueReport order={order} />}
+                  {order.status === 'Delivered' && order.assignedTo && <RiderTip order={order} />}
 
                   {onReorder && ['Delivered', 'Cancelled'].includes(order.status) && order.items?.length > 0 && (
                     <button
