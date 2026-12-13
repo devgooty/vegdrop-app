@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { setScheduleStatus, cancelSchedule, describeRecurrence } from '../services/schedules';
 import { isFeatureEnabled } from '../services/apiClient';
-import { Package, Clock, IndianRupee, MapPin, ArrowRight, ShoppingBag, CalendarRange, RotateCw, RotateCcw, PauseCircle, PlayCircle, Trash2, CalendarDays, CalendarClock, Calendar as CalendarIcon, ChevronRight, Navigation, X, AlertTriangle, Lock } from 'lucide-react';
+import { Package, Clock, IndianRupee, MapPin, ArrowRight, ShoppingBag, CalendarRange, RotateCw, RotateCcw, PauseCircle, PlayCircle, Trash2, CalendarDays, CalendarClock, Calendar as CalendarIcon, ChevronRight, Navigation, X, AlertTriangle, Lock, Receipt } from 'lucide-react';
 import OrderRating from './OrderRating';
 import OrderIssueReport from './OrderIssueReport';
 import RiderTip from './RiderTip';
+import OrderBill from './OrderBill';
 import LiveRiderTracker from './LiveRiderTracker';
 import { useLanguage } from '../i18n/LanguageContext';
 import { useBackLayer } from '../hooks/useBackLayer';
@@ -118,6 +119,7 @@ export default function CustomerOrders({
     if (!scheduledUnlocked && activeTab === 'scheduled') setActiveTab('recent');
   }, [scheduledUnlocked, activeTab]);
   const [trackingModalOrder, setTrackingModalOrder] = useState(null);
+  const [billOrder, setBillOrder] = useState(null);
   useBackLayer(Boolean(trackingModalOrder), () => setTrackingModalOrder(null));
   const [busyScheduleId, setBusyScheduleId] = useState(null);
   const [scheduleError, setScheduleError] = useState(null);
@@ -415,6 +417,15 @@ export default function CustomerOrders({
                   {order.status === 'Delivered' && <OrderRating order={order} />}
                   {order.status === 'Delivered' && <OrderIssueReport order={order} />}
                   {order.status === 'Delivered' && order.assignedTo && <RiderTip order={order} />}
+                  {order.status === 'Delivered' && order.items?.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setBillOrder(order)}
+                      className="mt-3 w-full flex items-center justify-center gap-2 bg-white border border-gray-200 text-gray-700 text-[13px] font-bold py-2 rounded-xl"
+                    >
+                      <Receipt className="w-4 h-4" /> {t('bill.view')}
+                    </button>
+                  )}
 
                   {onReorder && ['Delivered', 'Cancelled'].includes(order.status) && order.items?.length > 0 && (
                     <button
@@ -1012,6 +1023,8 @@ export default function CustomerOrders({
       </div>
 
       {/* Live Order Tracking Modal */}
+      {billOrder && <OrderBill order={billOrder} onClose={() => setBillOrder(null)} />}
+
       {trackingModalOrder && (
         <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-[2000] flex items-end justify-center" onClick={() => setTrackingModalOrder(null)}>
           <div className="bg-white w-full max-w-md rounded-t-3xl shadow-2xl overflow-hidden animate-slide-up" onClick={e => e.stopPropagation()}>
