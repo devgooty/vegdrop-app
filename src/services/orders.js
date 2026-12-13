@@ -420,3 +420,14 @@ export async function reportOrderIssue(orderId, { kind, note = '', items = [] })
   const result = await api.post(`/orders/${orderId}/issue`, body);
   return result.data.issue;
 }
+
+/**
+ * Live tracking for the customer's own order: the rider's last fix and an
+ * arrival estimate, both null until the order is out for delivery with a
+ * fresh GPS fix.
+ * @returns {Promise<{status: string, destination: {lat,lng}|null, rider: {lat,lng,updatedAt}|null, distanceMeters: number|null, etaMinutes: number|null}>}
+ */
+export async function fetchOrderTracking(orderId) {
+  const result = await api.get(`/orders/${orderId}/tracking`);
+  return result.data;
+}

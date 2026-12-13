@@ -4,6 +4,7 @@ import { isFeatureEnabled } from '../services/apiClient';
 import { Package, Clock, IndianRupee, MapPin, ArrowRight, ShoppingBag, CalendarRange, RotateCw, RotateCcw, PauseCircle, PlayCircle, Trash2, CalendarDays, CalendarClock, Calendar as CalendarIcon, ChevronRight, Navigation, X, AlertTriangle, Lock } from 'lucide-react';
 import OrderRating from './OrderRating';
 import OrderIssueReport from './OrderIssueReport';
+import LiveRiderTracker from './LiveRiderTracker';
 import { useLanguage } from '../i18n/LanguageContext';
 import { useBackLayer } from '../hooks/useBackLayer';
 import { dateLocale } from '../i18n/catalog';
@@ -1068,6 +1069,10 @@ export default function CustomerOrders({
                 );
               })}
             </ol>
+
+            {trackingModalOrder.status === 'Out for Delivery' && trackingModalOrder.serverId && (
+              <LiveRiderTracker orderId={trackingModalOrder.serverId} />
+            )}
 
             {/* Address bar */}
             <div className="px-4 py-3 flex items-start gap-2 border-t border-gray-100">

@@ -468,6 +468,10 @@ const STRINGS = {
   'issue.status.resolved': { en: 'Resolved.', hi: 'हल हो गया।', te: 'పరిష్కరించబడింది.' },
   'issue.status.rejected': { en: 'Closed without a refund.', hi: 'बिना रिफंड के बंद किया गया।', te: 'రీఫండ్ లేకుండా మూసివేయబడింది.' },
   'issue.refunded': { en: '₹{amount} refunded to your wallet.', hi: '₹{amount} आपके वॉलेट में लौटाए गए।', te: '₹{amount} మీ వాలెట్‌కు తిరిగి జమ చేయబడింది.' },
+  'tracking.eta': { en: 'Arriving in about {minutes} min', hi: 'लगभग {minutes} मिनट में पहुंचेगा', te: 'సుమారు {minutes} నిమిషాల్లో వస్తారు' },
+  'tracking.away': { en: '{km} km away', hi: '{km} किमी दूर', te: '{km} కి.మీ దూరంలో' },
+  'tracking.waitingGps': { en: 'Your rider is on the way. Waiting for their location…', hi: 'राइडर रास्ते में है। उनकी लोकेशन का इंतज़ार…', te: 'రైడర్ దారిలో ఉన్నారు. వారి లొకేషన్ కోసం ఎదురుచూస్తున్నాం…' },
+  'tracking.estimateNote': { en: 'Time is an estimate from distance. Traffic can change it.', hi: 'समय दूरी से अनुमान है। ट्रैफ़िक से बदल सकता है।', te: 'సమయం దూరం ఆధారంగా అంచనా. ట్రాఫిక్ వల్ల మారవచ్చు.' },
   'orders.reorder': { en: 'Order again', hi: 'फिर से ऑर्डर करें', te: 'మళ్లీ ఆర్డర్ చేయండి' },
   'toast.reorderAdded': {
     en: '{count} items added to your cart at today’s prices.',

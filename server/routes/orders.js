@@ -1217,6 +1217,69 @@ router.get(
   }
 );
 
+/**
+ * Live tracking for the customer: where their rider is and roughly when they
+ * arrive.
+ *
+ * Only while the order is `Out for Delivery`. Before that the rider may be
+ * finishing someone else's job or walking a market, and their position tells
+ * this customer nothing about this order — it would just be a stranger's
+ * location. Once the order leaves, the rider is coming to this customer, the
+ * same legitimate reason the shop has for watching the pickup.
+ *
+ * The estimate is deliberately plain arithmetic: straight-line distance times
+ * a road factor at a city scooter speed, plus a minute to park and hand over.
+ * It is labelled "about" on screen and floored at two minutes so it never
+ * promises a doorbell it cannot ring. A stale or missing fix returns no rider
+ * and no estimate, never a guess off an old pin.
+ */
+const ETA_ROAD_FACTOR = 1.35;
+const ETA_SPEED_KMH = 18;
+
+function metresBetween(a, b) {
+  const R = 6371000;
+  const rad = (d) => (d * Math.PI) / 180;
+  const dLat = rad(b.lat - a.lat);
+  const dLng = rad(b.lng - a.lng);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+
+router.get(
+  '/:id/tracking',
+  requireAuth,
+  requireRole('customer'),
+  validate({ params: z.object({ id: fields.objectId }).strict() }),
+  async (req, res) => {
+    const order = await Order.findOne({ _id: req.valid.params.id, customer: req.user._id })
+      .select('status assignedTo deliveryLocation')
+      .lean();
+    if (!order) throw new ApiError(404, 'Order not found.', 'NOT_FOUND');
+
+    const dest = order.deliveryLocation?.coordinates
+      ? { lat: order.deliveryLocation.coordinates[1], lng: order.deliveryLocation.coordinates[0] }
+      : null;
+    const base = { status: order.status, destination: dest, rider: null, distanceMeters: null, etaMinutes: null };
+    if (order.status !== 'Out for Delivery' || !order.assignedTo) return res.json({ data: base });
+
+    const rider = await User.findById(order.assignedTo).select('rider.lastLocation rider.lastLocationAt').lean();
+    const point = rider?.rider?.lastLocation;
+    const seenAt = rider?.rider?.lastLocationAt;
+    const stale = !seenAt || seenAt.getTime() < Date.now() - config.marketplace.riderStaleLocationSeconds * 1000;
+    if (!point?.coordinates || stale) return res.json({ data: base });
+
+    const at = { lat: point.coordinates[1], lng: point.coordinates[0] };
+    let distanceMeters = null;
+    let etaMinutes = null;
+    if (dest) {
+      distanceMeters = Math.round(metresBetween(at, dest));
+      const minutes = ((distanceMeters * ETA_ROAD_FACTOR) / 1000 / ETA_SPEED_KMH) * 60 + 1;
+      etaMinutes = Math.max(2, Math.round(minutes));
+    }
+    return res.json({ data: { ...base, rider: { ...at, updatedAt: seenAt }, distanceMeters, etaMinutes } });
+  }
+);
+
 router.post(
   '/:id/claim',
   requireAuth,
