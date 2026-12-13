@@ -377,6 +377,127 @@ router.patch(
 );
 
 /**
+ * Self-service deletion — "delete my account".
+ *
+ * Google Play requires any app that lets people create an account to let them
+ * delete it from inside the app. Before this, the button called the admin-only
+ * `DELETE /:id` below and was always refused, so there was no way to do it.
+ *
+ * What "deleted" means here, and why it is not a hard delete:
+ *
+ * - The person's identity goes: name, phone, email, avatar, bank details and
+ *   KYC. Phone and email are released so the number can sign up again.
+ * - Orders and ledger rows stay. They are the seller's sales record and the
+ *   platform's tax record, and they reference this `_id`; deleting the user
+ *   document would orphan them. What they carry about the person is the
+ *   snapshot taken at checkout, the same as any shop's paper receipt.
+ * - Every session ends at once (`tokenVersion` + refresh families revoked),
+ *   and `middleware/auth.js` refuses a non-active account on every request.
+ *
+ * It is refused, with a reason the screen can show, while deleting would
+ * break something someone else is relying on:
+ *
+ * - an order is still moving (as its customer, its rider or its shop),
+ * - a market stall still holds work (`activeLoad`),
+ * - the wallet holds the customer's money — deleting would forfeit it, and
+ *   only a person can decide to do that; spend it, then delete,
+ * - earnings are still owed TO them — paying those needs the bank details
+ *   this would destroy.
+ *
+ * Staff roles (developer, market owner, admin) are refused outright: those
+ * accounts own markets or platform settings, and removing one is a hand-over,
+ * not a button.
+ */
+const SELF_DELETABLE_ROLES = Object.freeze(['customer', 'shopkeeper', 'delivery']);
+const CLOSED_ORDER_STATUSES = Object.freeze(['Delivered', 'Cancelled']);
+
+router.post(
+  '/me/delete',
+  requireAuth,
+  validate({ body: z.object({ confirm: z.literal('DELETE') }).strict() }),
+  async (req, res) => {
+    const Order = require('../models/Order');
+    const Stall = require('../models/Stall');
+    const Product = require('../models/Product');
+    const VendorKyc = require('../models/VendorKyc');
+    const RiderBankDetails = require('../models/RiderBankDetails');
+    const StallEarning = require('../models/StallEarning');
+    const SharePayout = require('../models/SharePayout');
+    const { getBalancePaise } = require('../services/wallet');
+    const { clearRefreshCookie } = require('../services/tokens');
+
+    const user = req.user;
+    const id = user._id;
+
+    if (!SELF_DELETABLE_ROLES.includes(user.role)) {
+      throw new ApiError(
+        403,
+        'Staff accounts are closed by the platform team, not from the app.',
+        'SELF_DELETE_NOT_ALLOWED'
+      );
+    }
+
+    const [openOrder, busyStall, balancePaise, owedEarning, owedShare] = await Promise.all([
+      Order.exists({
+        status: { $nin: CLOSED_ORDER_STATUSES },
+        $or: [{ customer: id }, { assignedTo: id }, { shop: id }],
+      }),
+      Stall.exists({ owner: id, activeLoad: { $gt: 0 } }),
+      getBalancePaise(id),
+      StallEarning.exists({ status: 'pending', $or: [{ owner: id }, { shop: id }] }),
+      SharePayout.exists({ status: 'pending', recipient: id }),
+    ]);
+
+    if (openOrder || busyStall) {
+      throw new ApiError(
+        409,
+        'You have an order in progress. Delete your account after it is delivered or cancelled.',
+        'ACCOUNT_HAS_OPEN_ORDERS'
+      );
+    }
+    if (balancePaise > 0) {
+      throw new ApiError(
+        409,
+        `Your wallet still has ₹${(balancePaise / 100).toFixed(2)}. Use it first, then delete your account.`,
+        'WALLET_NOT_EMPTY'
+      );
+    }
+    if (owedEarning || owedShare) {
+      throw new ApiError(
+        409,
+        'We still owe you earnings. Delete your account after they are paid out.',
+        'EARNINGS_PENDING'
+      );
+    }
+
+    user.status = 'deleted';
+    user.tokenVersion += 1;
+    user.name = 'Deleted user';
+    user.email = undefined;
+    user.phone = undefined;
+    user.pendingPhone = undefined;
+    user.phoneVerifiedAt = null;
+    user.avatar = undefined;
+    await user.save();
+
+    // Their listings and stalls stop selling; the rows stay for the orders
+    // that point at them.
+    await Promise.all([
+      Product.updateMany({ owner: id }, { $set: { isActive: false } }),
+      Stall.updateMany({ owner: id }, { $set: { isActive: false, isOpen: false } }),
+      VendorKyc.deleteMany({ user: id }),
+      RiderBankDetails.deleteMany({ user: id }),
+      revokeAllForUser(id),
+    ]);
+
+    console.warn('[audit] user self-deleted', { target: id.toHexString(), role: user.role });
+
+    clearRefreshCookie(res);
+    return res.status(204).end();
+  }
+);
+
+/**
  * Soft delete. Hard deletion would orphan order history and ledger entries that
  * reference this user, and is unrecoverable if performed in error.
  */

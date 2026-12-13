@@ -53,6 +53,15 @@ export async function deleteUser(userId) {
 }
 
 /**
+ * "Delete my account" — the signed-in person, nobody else. The server refuses
+ * with a code while an order is moving, the wallet holds money or earnings are
+ * owed; see `POST /users/me/delete`.
+ */
+export async function deleteMyAccount() {
+  await api.post('/users/me/delete', { confirm: 'DELETE' });
+}
+
+/**
  * Set the picture: a `preset` slug, plus `skinTone` and `hair` for the avatars
  * that have them.
  *

@@ -1185,14 +1185,29 @@ const STRINGS = {
     te: 'అన్ని పరికరాలు లాగ్ అవుట్ అయ్యాయి. కొనసాగించడానికి మళ్లీ సైన్ ఇన్ చేయండి, {name}. 🔒',
   },
   'toast.confirmDeleteAccount': {
-    en: '⚠️ WARNING: Are you sure you want to PERMANENTLY delete your account? This will remove all your data from the database and cannot be undone.',
-    hi: '⚠️ चेतावनी: क्या आप वाक़ई अपना खाता हमेशा के लिए मिटाना चाहते हैं? इससे आपका सारा डेटा डेटाबेस से हट जाएगा और यह वापस नहीं लाया जा सकता।',
-    te: '⚠️ హెచ్చరిక: మీ ఖాతాను శాశ్వతంగా తొలగించాలనుకుంటున్నారా? దీంతో మీ మొత్తం డేటా డేటాబేస్ నుండి తొలగిపోతుంది, తిరిగి తీసుకురాలేరు.',
+    en: '⚠️ Delete your account? Your name, phone number and saved details are removed and you are signed out everywhere. Past orders stay in the shop records. This cannot be undone.',
+    hi: '⚠️ अपना खाता मिटाएँ? आपका नाम, फ़ोन नंबर और सेव की गई जानकारी हट जाएगी और हर जगह से साइन आउट हो जाएगा। पुराने ऑर्डर दुकान के रिकॉर्ड में रहेंगे। यह वापस नहीं होगा।',
+    te: '⚠️ మీ ఖాతాను తొలగించాలా? మీ పేరు, ఫోన్ నంబర్, సేవ్ చేసిన వివరాలు తొలగిపోతాయి, అన్ని చోట్ల సైన్ అవుట్ అవుతారు. పాత ఆర్డర్లు దుకాణ రికార్డుల్లో ఉంటాయి. ఇది తిరిగి రాదు.',
   },
   'toast.deleteNeedsAdmin': {
-    en: 'Account deletion must be performed by an administrator. Contact support.',
-    hi: 'खाता मिटाने का काम व्यवस्थापक ही कर सकता है। सहायता से संपर्क करें।',
-    te: 'ఖాతా తొలగింపు నిర్వాహకుడు మాత్రమే చేయగలరు. సపోర్ట్‌ను సంప్రదించండి.',
+    en: 'Staff accounts are closed by the platform team. Contact support.',
+    hi: 'स्टाफ़ खाते प्लेटफ़ॉर्म टीम बंद करती है। सहायता से संपर्क करें।',
+    te: 'సిబ్బంది ఖాతాలను ప్లాట్‌ఫారమ్ బృందం మూసివేస్తుంది. సపోర్ట్‌ను సంప్రదించండి.',
+  },
+  'toast.deleteOpenOrders': {
+    en: 'You have an order in progress. Delete your account after it is delivered or cancelled.',
+    hi: 'आपका एक ऑर्डर चल रहा है। डिलीवर या रद्द होने के बाद खाता मिटाएँ।',
+    te: 'మీ ఆర్డర్ ఒకటి జరుగుతోంది. అది డెలివరీ లేదా రద్దు అయ్యాక ఖాతా తొలగించండి.',
+  },
+  'toast.deleteWalletNotEmpty': {
+    en: 'Your wallet still has money. Use it first, then delete your account.',
+    hi: 'आपके वॉलेट में अभी पैसे हैं। पहले उन्हें इस्तेमाल करें, फिर खाता मिटाएँ।',
+    te: 'మీ వాలెట్‌లో ఇంకా డబ్బు ఉంది. ముందు దాన్ని వాడండి, తర్వాత ఖాతా తొలగించండి.',
+  },
+  'toast.deleteEarningsPending': {
+    en: 'We still owe you earnings. Delete your account after they are paid out.',
+    hi: 'आपकी कमाई का भुगतान अभी बाक़ी है। भुगतान के बाद खाता मिटाएँ।',
+    te: 'మీకు ఇంకా సంపాదన చెల్లించాల్సి ఉంది. చెల్లింపు అయ్యాక ఖాతా తొలగించండి.',
   },
   'toast.deleteFailed': {
     en: 'Could not delete your account. Please try again.',

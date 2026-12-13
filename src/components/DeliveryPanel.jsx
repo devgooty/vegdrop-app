@@ -18,6 +18,7 @@ import { uploadDeliveryProof } from '../services/orders';
 import { toUploadableJpeg } from '../services/imageCapture';
 import { ApiRequestError, NetworkError } from '../services/apiClient';
 import { useLanguage } from '../i18n/LanguageContext';
+import DeleteAccountButton from './DeleteAccountButton';
 import useRiderJobs from '../hooks/useRiderJobs';
 
 /** Leaflet only ships to a rider who actually has a route to look at. */
@@ -906,6 +907,7 @@ function ProfileTab({ user, deliveredTotal, onLogout }) {
           <LogOut className="w-5 h-5" /> Sign out
         </button>
       )}
+      {onLogout && <DeleteAccountButton onDeleted={onLogout} />}
     </div>
   );
 }

@@ -74,7 +74,7 @@ import {
   acceptPartialOrder, retryPartialOrder, sameOrdersOrPrevious,
 } from './services/orders';
 import { fetchWallet, topUpWallet } from './services/wallet';
-import { updateUser, deleteUser, setUserAvatar } from './services/users';
+import { updateUser, deleteMyAccount, setUserAvatar } from './services/users';
 import { ApiRequestError, NetworkError } from './services/apiClient';
 import { RUPEES_PER_BATCH, TOKENS_PER_BATCH } from './services/rewards';
 
@@ -1032,17 +1032,15 @@ export default function App() {
     if (!confirmDelete) return;
 
     try {
-      await deleteUser(user.id);
+      await deleteMyAccount();
     } catch (err) {
-      // Self-service deletion is admin-gated server-side; surface the refusal
-      // rather than signing the user out as though it had succeeded.
-      toast.error(
-        t(
-          err instanceof ApiRequestError && err.status === 403
-            ? 'toast.deleteNeedsAdmin'
-            : 'toast.deleteFailed'
-        )
-      );
+      const byCode = {
+        SELF_DELETE_NOT_ALLOWED: 'toast.deleteNeedsAdmin',
+        ACCOUNT_HAS_OPEN_ORDERS: 'toast.deleteOpenOrders',
+        WALLET_NOT_EMPTY: 'toast.deleteWalletNotEmpty',
+        EARNINGS_PENDING: 'toast.deleteEarningsPending',
+      };
+      toast.error(t((err instanceof ApiRequestError && byCode[err.code]) || 'toast.deleteFailed'));
       return;
     }
 

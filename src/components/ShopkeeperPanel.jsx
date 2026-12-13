@@ -17,6 +17,7 @@ import { uploadProductImage } from '../services/media';
 import { toUploadableJpeg } from '../services/imageCapture';
 import { ApiRequestError } from '../services/apiClient';
 import { useLanguage } from '../i18n/LanguageContext';
+import DeleteAccountButton from './DeleteAccountButton';
 import OTPBoxGroup from './OTPBoxGroup';
 import HandoverCodeCard from './HandoverCodeCard';
 import LanguagePicker from './LanguagePicker';
@@ -1491,6 +1492,7 @@ export default function ShopkeeperPanel({ user, orders, shopProfile = null, prod
           <LogOut className="w-5 h-5" /> {t('common.signOut').toUpperCase()}
         </button>
       )}
+      {onLogout && <DeleteAccountButton onDeleted={onLogout} />}
     </div>
   );
 

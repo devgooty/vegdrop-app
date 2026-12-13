@@ -14,6 +14,7 @@ import {
 import StallInventoryEditor from './StallInventoryEditor';
 import HandoverCodeCard from './HandoverCodeCard';
 import { useLanguage } from '../i18n/LanguageContext';
+import DeleteAccountButton from './DeleteAccountButton';
 import { toUploadableJpeg, approximateKb } from '../services/imageCapture';
 
 /**
@@ -632,6 +633,15 @@ export default function StallPanel({ user, stall: initialStall, onLogout }) {
             })}
           </div>
         </section>
+
+        {/* Below everything, and above the floating +, so it is never hit by
+            accident. Play requires deletion inside each app; see
+            DeleteAccountButton. */}
+        {onLogout && (
+          <div className="pt-6 pb-24">
+            <DeleteAccountButton onDeleted={onLogout} />
+          </div>
+        )}
       </main>
 
       {/*
