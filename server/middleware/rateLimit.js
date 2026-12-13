@@ -394,7 +394,20 @@ const agentChatLimiter = rateLimit({
   handler: jsonLimitHandler('Too many assistant messages. Please wait a few minutes.', 'AGENT_RATE_LIMITED'),
 });
 
+/**
+ * Promo-code redemption. Codes are short and human-typed, so this is what stops
+ * a script walking the code space: ten tries an hour per account.
+ */
+const couponLimiter = rateLimit({
+  ...base,
+  windowMs: 60 * 60 * 1000,
+  limit: 10,
+  keyGenerator: (req) => `coupon:${req.user?._id || ipKeyGenerator(req.ip)}`,
+  handler: jsonLimitHandler('Too many code attempts. Please try again later.', 'COUPON_RATE_LIMITED'),
+});
+
 module.exports = {
+  couponLimiter,
   globalLimiter,
   otpRequestLimiter,
   otpStartIpLimiter,

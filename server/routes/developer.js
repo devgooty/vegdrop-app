@@ -14,6 +14,7 @@ const PlatformEarning = require('../models/PlatformEarning');
 const { requireAuth, requireRole } = require('../middleware/auth');
 const { isConnected, withTransaction } = require('../db/connect');
 const OrderIssue = require('../models/OrderIssue');
+const { Coupon } = require('../models/Coupon');
 const wallet = require('../services/wallet');
 const { ApiError } = require('../middleware/errors');
 const { validate, z, fields } = require('../middleware/validate');
@@ -989,6 +990,78 @@ router.post(
 
     if (!settled) throw new ApiError(409, 'This report is already settled.', 'ALREADY_SETTLED');
     res.json({ data: { id, status: settled.status, refund: refundPaise / 100 } });
+  }
+);
+
+/**
+ * Promo codes (models/Coupon.js). Each one credits a customer's wallet once,
+ * from the platform's own money; the total liability of a code is
+ * amount x maxRedemptions, shown so the operator sees what they are issuing.
+ */
+function couponView(c) {
+  return {
+    id: String(c._id),
+    code: c.code,
+    amount: c.amountPaise / 100,
+    maxRedemptions: c.maxRedemptions,
+    redeemedCount: c.redeemedCount,
+    expiresAt: c.expiresAt,
+    active: c.active,
+    createdAt: c.createdAt,
+  };
+}
+
+router.get('/coupons', ...developerGate, async (req, res) => {
+  const rows = await Coupon.find().sort({ createdAt: -1 }).limit(200).lean();
+  res.json({ data: { coupons: rows.map(couponView) } });
+});
+
+router.post(
+  '/coupons',
+  ...developerGate,
+  validate({
+    body: z
+      .object({
+        code: z.string().trim().regex(/^[A-Za-z0-9]{4,20}$/, 'Use 4–20 letters or digits.'),
+        amount: z.number().int().min(1).max(500),
+        maxRedemptions: z.number().int().min(1).max(100000),
+        expiresAt: z.string().datetime().optional(),
+      })
+      .strict(),
+  }),
+  async (req, res) => {
+    const { code, amount, maxRedemptions, expiresAt } = req.valid.body;
+    try {
+      const c = await Coupon.create({
+        code: code.toUpperCase(),
+        amountPaise: amount * 100,
+        maxRedemptions,
+        expiresAt: expiresAt ? new Date(expiresAt) : null,
+        createdBy: req.user._id,
+      });
+      res.status(201).json({ data: { coupon: couponView(c) } });
+    } catch (err) {
+      if (err?.code === 11000) throw new ApiError(409, 'That code already exists.', 'CODE_TAKEN');
+      throw err;
+    }
+  }
+);
+
+router.post(
+  '/coupons/:id/active',
+  ...developerGate,
+  validate({
+    params: z.object({ id: fields.objectId }).strict(),
+    body: z.object({ active: z.boolean() }).strict(),
+  }),
+  async (req, res) => {
+    const c = await Coupon.findByIdAndUpdate(
+      req.valid.params.id,
+      { $set: { active: req.valid.body.active } },
+      { returnDocument: 'after' }
+    ).lean();
+    if (!c) throw new ApiError(404, 'Code not found.', 'NOT_FOUND');
+    res.json({ data: { coupon: couponView(c) } });
   }
 );
 

@@ -7,8 +7,9 @@ const config = require('../config/env');
 const PaymentIntent = require('../models/PaymentIntent');
 const { ApiError } = require('../middleware/errors');
 const { validate, z } = require('../middleware/validate');
-const { requireAuth } = require('../middleware/auth');
-const { paymentLimiter } = require('../middleware/rateLimit');
+const { requireAuth, requireRole } = require('../middleware/auth');
+const { paymentLimiter, couponLimiter } = require('../middleware/rateLimit');
+const { Coupon, CouponRedemption } = require('../models/Coupon');
 const { withTransaction } = require('../db/connect');
 const wallet = require('../services/wallet');
 
@@ -317,6 +318,61 @@ async function settleIntent(intent, paymentId) {
  * server-to-server call. The signature proves the sender, and the intent lookup
  * decides whose wallet is credited — the request body never names a user.
  */
+/**
+ * Redeem a promo code: credits the wallet once per customer (models/Coupon.js
+ * explains why a code is a credit, not a checkout discount).
+ *
+ * One transaction: claim a use with a conditional $inc, record the redemption
+ * (unique per coupon and customer), credit the ledger under
+ * `coupon:<id>:<user>`. Any step failing undoes the use, and the two unique
+ * keys mean a retry can neither pay twice nor spend a second use.
+ * "No such code", "expired" and "switched off" are one answer, so the
+ * response does not tell a guesser which codes once existed.
+ */
+router.post(
+  '/redeem',
+  requireAuth,
+  requireRole('customer'),
+  couponLimiter,
+  validate({ body: z.object({ code: z.string().trim().min(4).max(20) }).strict() }),
+  async (req, res) => {
+    const code = req.valid.body.code.toUpperCase();
+    const now = new Date();
+    const live = { code, active: true, $or: [{ expiresAt: null }, { expiresAt: { $gt: now } }] };
+
+    const coupon = await Coupon.findOne(live).lean();
+    if (!coupon) throw new ApiError(404, 'That code is not valid.', 'INVALID_COUPON');
+    if (await CouponRedemption.exists({ coupon: coupon._id, user: req.user._id })) {
+      throw new ApiError(409, 'You already used this code.', 'ALREADY_REDEEMED');
+    }
+
+    const result = await withTransaction(async (session) => {
+      const claimed = await Coupon.findOneAndUpdate(
+        { ...live, _id: coupon._id, $expr: { $lt: ['$redeemedCount', '$maxRedemptions'] } },
+        { $inc: { redeemedCount: 1 } },
+        { returnDocument: 'after', session }
+      );
+      if (!claimed) return { usedUp: true };
+      await CouponRedemption.create([{ coupon: coupon._id, user: req.user._id, amountPaise: coupon.amountPaise }], { session });
+      const entry = await wallet.credit({
+        userId: req.user._id,
+        amountPaise: coupon.amountPaise,
+        reason: 'promotional_credit',
+        idempotencyKey: `coupon:${coupon._id}:${req.user._id}`,
+        note: `Promo code ${code}`,
+        session,
+      });
+      return { balancePaise: entry.balancePaise };
+    }).catch((err) => {
+      if (err?.code === 11000) throw new ApiError(409, 'You already used this code.', 'ALREADY_REDEEMED');
+      throw err;
+    });
+
+    if (result.usedUp) throw new ApiError(409, 'This code has been fully used.', 'COUPON_USED_UP');
+    return res.json({ data: { credited: coupon.amountPaise / 100, balance: result.balancePaise / 100 } });
+  }
+);
+
 router.post('/webhook', async (req, res) => {
   const secret = config.razorpay.webhookSecret;
 

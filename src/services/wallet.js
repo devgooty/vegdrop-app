@@ -26,6 +26,7 @@ const REASON_LABELS = {
   order_payment: 'Order payment',
   order_refund: 'Refund',
   promotional_credit: 'Promotional credit',
+  rider_tip: 'Rider tip',
   admin_adjustment: 'Adjustment',
   stall_settlement: 'Payout received',
 };
@@ -238,4 +239,13 @@ export async function topUpWallet(amountRupees, user = {}, { method = null } = {
     await new Promise((r) => setTimeout(r, 1200));
     return verifyTopUp(response);
   }
+}
+
+/**
+ * Redeem a promo code into the wallet (once per customer).
+ * @returns {Promise<{credited: number, balance: number}>}
+ */
+export async function redeemCoupon(code) {
+  const result = await api.post('/wallet/redeem', { code: code.trim() });
+  return result.data;
 }

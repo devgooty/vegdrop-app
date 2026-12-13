@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { topUpWallet } from '../services/wallet';
 import { useLanguage } from '../i18n/LanguageContext';
+import CouponRedeem from './CouponRedeem';
 import { dateLocale } from '../i18n/catalog';
 
 // === BRANDED UPI LOGO COMPONENTS ===
@@ -62,7 +63,7 @@ const rupeesIn = (value, locale) =>
  * `balance` and `transactions` are read from the server ledger by the parent;
  * this component never computes or adjusts a balance itself.
  */
-export default function WalletModal({ isOpen, onClose, balance, onRazorpayPayment, transactions = [], user = null }) {
+export default function WalletModal({ isOpen, onClose, balance, onRazorpayPayment, onCouponRedeemed, transactions = [], user = null }) {
   const { t, language } = useLanguage();
   // Holds the method being paid with, so the right button shows the spinner.
   const [payingWith, setPayingWith] = useState(null);
@@ -170,6 +171,8 @@ export default function WalletModal({ isOpen, onClose, balance, onRazorpayPaymen
           </button>
         </div>
       </div>
+
+      {user?.role === 'customer' && <CouponRedeem onRedeemed={onCouponRedeemed} />}
 
       {/* Recent Transactions */}
       <div>

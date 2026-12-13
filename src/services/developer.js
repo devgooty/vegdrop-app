@@ -112,3 +112,22 @@ export async function resolveOrderIssue(id, { status, note = '', refund = 0 }) {
   const result = await api.post(`/developer/issues/${id}/resolve`, body);
   return result.data;
 }
+
+/** Promo codes, newest first. */
+export async function fetchCoupons() {
+  const result = await api.get('/developer/coupons');
+  return result.data.coupons;
+}
+
+/** Issue a promo code. `amount` is whole rupees credited per customer. */
+export async function createCoupon({ code, amount, maxRedemptions, expiresAt }) {
+  const body = { code, amount, maxRedemptions };
+  if (expiresAt) body.expiresAt = expiresAt;
+  const result = await api.post('/developer/coupons', body);
+  return result.data.coupon;
+}
+
+export async function setCouponActive(id, active) {
+  const result = await api.post(`/developer/coupons/${id}/active`, { active });
+  return result.data.coupon;
+}

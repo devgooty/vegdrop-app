@@ -1693,6 +1693,18 @@ export default function App() {
     );
   }, [toast, t]);
 
+  /** A promo code credited the wallet: show the new balance and statement line. */
+  const handleCouponRedeemed = useCallback(async (result) => {
+    if (result?.balance !== undefined) setWalletBalance(result.balance);
+    try {
+      const fresh = await fetchWallet();
+      setWalletBalance(fresh.balance);
+      setWalletTransactions(fresh.transactions);
+    } catch {
+      /* the credit already landed; the next load reconciles */
+    }
+  }, []);
+
   /**
    * Place an order.
    *
@@ -3716,6 +3728,7 @@ export default function App() {
         transactions={walletTransactions}
         user={user}
         onRazorpayPayment={handleTopUpSettled}
+        onCouponRedeemed={handleCouponRedeemed}
       />
 
       {isNotepadChooserOpen && (
