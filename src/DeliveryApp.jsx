@@ -8,6 +8,7 @@ import { fetchOrders, verifyPickupCode, verifyDeliveryCode, sameOrdersOrPrevious
 import { acceptPickup, declinePickup } from './services/rider';
 import { ApiRequestError } from './services/apiClient';
 import useSessionUser from './hooks/useSessionUser';
+import { awaitsRiderAccept } from './lib/riderJobs';
 
 const DELIVERY_ROLES = ['delivery', 'developer'];
 
@@ -193,7 +194,7 @@ export default function DeliveryApp() {
   const approvalStatus = user?.riderApproval?.status || 'approved';
   useEffect(() => {
     if (approvalStatus !== 'approved') return;
-    const pending = orders.filter((o) => o.assignedTo && !o.riderAccepted && o.status === 'Preparing');
+    const pending = orders.filter(awaitsRiderAccept);
     for (const order of pending) {
       const key = order.serverId || order.id;
       if (seenOfferIds.current.has(key)) continue;

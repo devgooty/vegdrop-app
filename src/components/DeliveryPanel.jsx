@@ -19,6 +19,7 @@ import { toUploadableJpeg } from '../services/imageCapture';
 import { ApiRequestError, NetworkError } from '../services/apiClient';
 import { useLanguage } from '../i18n/LanguageContext';
 import useRiderJobs from '../hooks/useRiderJobs';
+import { awaitsRiderAccept } from '../lib/riderJobs';
 
 /** Leaflet only ships to a rider who actually has a route to look at. */
 const DeliveryRouteMap = lazy(() => import('./DeliveryRouteMap'));
@@ -667,7 +668,7 @@ function LegacyJobCard({ order, onVerifyPickup, onVerifyDelivery, onAccept, onDe
   const [proofError, setProofError] = useState('');
   const [uploadingProof, setUploadingProof] = useState(false);
   const isShopOrder = Boolean(order.shopName);
-  const awaitingAccept = isShopOrder && order.status === 'Preparing' && order.assignedTo && !order.riderAccepted;
+  const awaitingAccept = awaitsRiderAccept(order);
   const awaitingHandoff = isShopOrder && order.status === 'Preparing' && order.riderAccepted;
   const readyToDeliver = order.status === 'Out for Delivery';
 
