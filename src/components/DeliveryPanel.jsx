@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback, lazy, Suspense } from 'react';
 import {
   Truck, CheckCircle2, MapPin, Phone, PackageCheck, Bell,
   LogOut, User, Home, Map as MapIcon, Wallet, Info, Clock, AlertTriangle,
-  Landmark, CreditCard, Lock, Loader2, Pencil, X, Camera,
+  Landmark, CreditCard, Lock, Loader2, Pencil, X, Camera, ChevronRight, Power,
 } from 'lucide-react';
 import MarketPickups from './MarketPickups';
 import HandoverCodeEntry from './HandoverCodeEntry';
@@ -218,6 +218,17 @@ export default function DeliveryPanel({ user, orders, onVerifyPickup, onVerifyDe
     (o) => !o.marketName && ['Preparing', 'Out for Delivery'].includes(o.status)
   );
 
+  /**
+   * Opening the task list is reading the notifications that point at it.
+   * They used to clear only when their own banner was tapped, so a rider who
+   * went to Orders by the tab bar — and dealt with the job — kept a bell badge
+   * for work that was already done.
+   */
+  useEffect(() => {
+    if (activeTab !== 'orders' || !onClearNotification) return;
+    for (const n of notifications) onClearNotification(n.id);
+  }, [activeTab, notifications, onClearNotification]);
+
   return (
     <div className="min-h-[100dvh] bg-[#FAF7F2] flex flex-col font-sans relative max-w-md mx-auto shadow-xl border-x border-[#DCD5C6]/60">
       <header className="vd-glass-header px-4 py-3 pt-safe-3 border-b border-[#DCD5C6] sticky top-0 z-40">
@@ -235,30 +246,49 @@ export default function DeliveryPanel({ user, orders, onVerifyPickup, onVerifyDe
               {activeTab === 'profile' && t('header.myProfile')}
             </h1>
           </div>
-          <div className="relative shrink-0 p-1.5">
+          {/* A button now: it used to be a picture of a bell, and tapping it —
+              the obvious thing to do with a badge on it — did nothing. */}
+          <button
+            type="button"
+            onClick={() => setActiveTab('orders')}
+            aria-label={notifications.length > 0 ? `${notifications.length} new — open tasks` : 'Open tasks'}
+            className="relative shrink-0 p-2 -m-0.5 rounded-full active:bg-black/5 transition-colors"
+          >
             <Bell className="w-5 h-5 text-[#8A7E6B]" strokeWidth={2.25} />
             {notifications.length > 0 && (
-              <span className="skeuo-badge-amber absolute -top-0.5 -right-0.5 min-w-4 h-4 px-1 text-white text-[11px] font-extrabold rounded-full flex items-center justify-center ring-2 ring-[#FAF7F2]">
+              <span className="skeuo-badge-amber absolute top-0 right-0 min-w-4 h-4 px-1 text-white text-[11px] font-extrabold rounded-full flex items-center justify-center ring-2 ring-[#FAF7F2]">
                 {notifications.length}
               </span>
             )}
-          </div>
+          </button>
         </div>
 
-        {notifications.map((notif) => (
+        {/*
+          One slim strip, not a full-width button per notification. They sat in
+          the sticky header on every tab, a stack of them pushing the page down,
+          and stayed there on the Orders tab beside the very job they announced.
+          Opening Orders now reads them (the effect above), so the strip is only
+          ever shown where the job is NOT.
+        */}
+        {notifications.length > 0 && activeTab !== 'orders' && (
           <button
-            key={notif.id}
             type="button"
-            className="mt-3 w-full skeuo-btn-emerald text-white px-3.5 py-2.5 rounded-2xl flex items-start gap-2 text-left active:scale-[0.99]"
-            onClick={() => {
-              if (onClearNotification) onClearNotification(notif.id);
-              setActiveTab('orders');
-            }}
+            className="mt-3 w-full bg-[#FDF3E3] border border-[#E8D4A8] text-[#5C4A12] pl-3 pr-2.5 py-2 rounded-2xl flex items-center gap-2.5 text-left active:scale-[0.99] transition-transform"
+            onClick={() => setActiveTab('orders')}
           >
-            <Bell className="w-4 h-4 shrink-0 mt-0.5" />
-            <span className="text-sm font-bold leading-snug">{notif.message || 'New delivery task'}</span>
+            <span className="w-7 h-7 rounded-full bg-[#C98A1B] text-white flex items-center justify-center shrink-0">
+              <Bell className="w-3.5 h-3.5" strokeWidth={2.5} />
+            </span>
+            <span className="flex-1 min-w-0 text-[13.5px] font-bold leading-snug truncate">
+              {notifications.length === 1
+                ? notifications[0].message || 'New delivery task'
+                : `${notifications.length} new pickups waiting`}
+            </span>
+            <span className="text-[12.5px] font-black text-[#8A6A1B] shrink-0 flex items-center gap-0.5">
+              View <ChevronRight className="w-4 h-4" />
+            </span>
           </button>
-        ))}
+        )}
       </header>
 
       <main className="flex-1 px-4 pt-4 overflow-y-auto pb-[calc(5.75rem+env(safe-area-inset-bottom,0px))]">
@@ -280,6 +310,8 @@ export default function DeliveryPanel({ user, orders, onVerifyPickup, onVerifyDe
         {activeTab === 'orders' && (
           <OrdersTab
             isOnline={isOnline}
+            onSetOnline={handleSetOnline}
+            isSavingDuty={isSavingDuty}
             agentCoords={agentCoords}
             legacyJobs={legacyJobs}
             onVerifyPickup={onVerifyPickup}
@@ -330,53 +362,72 @@ export default function DeliveryPanel({ user, orders, onVerifyPickup, onVerifyDe
 function HomeTab({ user, isOnline, onSetOnline, isSavingDuty, dutyError, agentCoords, locationError, deliveredToday, deliveredTotal, setActiveTab }) {
   return (
     <div className="space-y-5 animate-fade-in">
-      <section className="rounded-[1.75rem] bg-[#1B4D3E] text-white overflow-hidden shadow-[0_8px_24px_rgba(27,77,62,0.28)]">
+      {/*
+        One duty control, and it is a button that says what it does.
+
+        There used to be two: a small unlabelled toggle in this card, and below
+        it a whole second "You are off duty" card with its own "Go on duty"
+        button — the same action twice on one screen, and the toggle the one a
+        rider was likelier to miss. The card now carries the status as words
+        and a dot, and a single full-width button.
+      */}
+      <section className={`rounded-[1.75rem] text-white overflow-hidden transition-colors duration-500 ${
+        isOnline
+          ? 'bg-[#1B4D3E] shadow-[0_8px_24px_rgba(27,77,62,0.28)]'
+          : 'bg-[#3A3A35] shadow-[0_8px_24px_rgba(0,0,0,0.18)]'
+      }`}>
         <div className="px-5 pt-5 pb-5">
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="w-14 h-14 rounded-2xl bg-[#FFFDF9] p-[3px] shrink-0 shadow-[inset_0_1px_2px_rgba(0,0,0,0.06)]">
-                <ProfileAvatar
-                  name={user?.name}
-                  avatar={user?.avatar}
-                  className="w-full h-full rounded-[0.85rem]"
-                  emojiClassName="text-2xl"
-                />
-              </div>
-              <div className="min-w-0">
-                <p className="text-[11.5px] font-bold uppercase tracking-[0.14em] text-[#A8D5B5]">
-                  {isOnline ? 'On duty' : 'Off duty'}
-                </p>
-                <h2 className="text-[1.2rem] font-black truncate leading-tight mt-0.5">
-                  {user ? user.name : 'Delivery Partner'}
-                </h2>
-                {/* A real count. The "4.9 ⭐ (124 trips)" this replaces was typed
-                    into the source and identical for every agent. */}
-                <p className="text-[13.5px] text-white/65 mt-0.5">
-                  {deliveredTotal} {deliveredTotal === 1 ? 'delivery' : 'deliveries'} completed
-                </p>
-              </div>
-            </div>
-            <button
-              type="button"
-              aria-label={isOnline ? 'Go offline' : 'Go online'}
-              onClick={() => onSetOnline(!isOnline)}
-              disabled={isSavingDuty}
-              className={`relative w-14 h-8 rounded-full shrink-0 transition-colors duration-300 disabled:opacity-60 ${
-                isOnline ? 'bg-[#8FCB9B]' : 'bg-white/20'
-              }`}
-            >
-              <div
-                className={`absolute top-1 w-6 h-6 bg-white rounded-full shadow-sm transition-transform duration-300 ${
-                  isOnline ? 'translate-x-7' : 'translate-x-1'
-                }`}
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-14 h-14 rounded-2xl bg-[#FFFDF9] p-[3px] shrink-0 shadow-[inset_0_1px_2px_rgba(0,0,0,0.06)]">
+              <ProfileAvatar
+                name={user?.name}
+                avatar={user?.avatar}
+                className="w-full h-full rounded-[0.85rem]"
+                emojiClassName="text-2xl"
               />
-            </button>
+            </div>
+            <div className="min-w-0">
+              <p className={`text-[12px] font-black uppercase tracking-[0.14em] flex items-center gap-1.5 ${isOnline ? 'text-[#A8D5B5]' : 'text-white/55'}`}>
+                <span className={`w-2 h-2 rounded-full ${isOnline ? 'bg-[#8FCB9B] animate-pulse' : 'bg-white/40'}`} aria-hidden="true" />
+                {isOnline ? 'On duty' : 'Off duty'}
+              </p>
+              <h2 className="text-[1.2rem] font-black truncate leading-tight mt-0.5">
+                {user ? user.name : 'Delivery Partner'}
+              </h2>
+              {/* A real count. The "4.9 ⭐ (124 trips)" this replaces was typed
+                  into the source and identical for every agent. */}
+              <p className="text-[13.5px] text-white/65 mt-0.5">
+                {deliveredTotal} {deliveredTotal === 1 ? 'delivery' : 'deliveries'} completed
+              </p>
+            </div>
           </div>
-          <p className="text-[13.5px] text-white/60 mt-4 leading-relaxed">
+
+          <p className="text-[13.5px] text-white/65 mt-4 leading-relaxed">
             {isOnline
               ? 'Nearby markets can see you. New pickups land here first.'
-              : 'Go on duty so the nearest market can offer you a pickup. Your position is only shared while you are online.'}
+              : 'Markets only offer pickups to riders they can see. Your position is shared only while you are on duty.'}
           </p>
+
+          <button
+            type="button"
+            onClick={() => onSetOnline(!isOnline)}
+            disabled={isSavingDuty}
+            aria-pressed={isOnline}
+            className={`mt-4 w-full h-[3.25rem] rounded-2xl font-black text-[16px] flex items-center justify-center gap-2 active:scale-[0.98] transition disabled:opacity-60 ${
+              isOnline
+                ? 'bg-white/10 text-white border border-white/20'
+                : 'bg-[#FFFDF9] text-[#1B4D3E] shadow-[0_4px_14px_rgba(0,0,0,0.25)]'
+            }`}
+          >
+            {isSavingDuty ? (
+              <Loader2 className="w-5 h-5 animate-spin" />
+            ) : (
+              <Power className="w-5 h-5" strokeWidth={2.75} />
+            )}
+            {isSavingDuty
+              ? isOnline ? 'Going off duty…' : 'Going on duty…'
+              : isOnline ? 'Go off duty' : 'Go on duty'}
+          </button>
         </div>
       </section>
 
@@ -421,51 +472,31 @@ function HomeTab({ user, isOnline, onSetOnline, isSavingDuty, dutyError, agentCo
         <MarketPickups isOnline={isOnline} riderPosition={agentCoords} />
       </div>
 
-      {!isOnline ? (
-        <div className="skeuo-card rounded-[1.5rem] p-6 text-center">
-          <span className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#1B4D3E]/10 text-[#1B4D3E]">
-            <Truck className="w-7 h-7" />
-          </span>
-          <h3 className="font-black text-[#1B4D3E] mb-1">You are off duty</h3>
-          <p className="text-[13.5px] text-[#8A7E6B] mb-4 leading-relaxed">
-            Markets only offer pickups to riders they can see. Clock on when you are ready to ride.
-          </p>
+      {/* Counts are true on or off duty, so they no longer wait for the switch. */}
+      <div className="grid grid-cols-2 gap-3">
+        <Stat label="Today" value={deliveredToday} hint="deliveries" />
+        <Stat label="All time" value={deliveredTotal} hint="deliveries" />
+      </div>
+
+      {isOnline && (
+        <div className="grid grid-cols-2 gap-3">
           <button
             type="button"
-            onClick={() => onSetOnline(true)}
-            disabled={isSavingDuty}
-            className="skeuo-btn-emerald font-black px-6 py-3 rounded-2xl w-full active:scale-[0.98] transition-transform flex items-center justify-center gap-2 disabled:opacity-60"
+            onClick={() => setActiveTab('orders')}
+            className="skeuo-btn-emerald p-4 rounded-2xl flex items-center gap-3 text-left active:scale-[0.98] transition-transform"
           >
-            <span className="w-2 h-2 bg-white rounded-full animate-pulse" />
-            {isSavingDuty ? 'Going on duty…' : 'Go on duty'}
+            <PackageCheck className="w-7 h-7 opacity-90 shrink-0" />
+            <span className="font-bold text-sm leading-tight">Active<br />tasks</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('map')}
+            className="skeuo-btn-light p-4 rounded-2xl flex items-center gap-3 text-left active:scale-[0.98] transition-transform"
+          >
+            <MapIcon className="w-7 h-7 text-[#1B4D3E] shrink-0" />
+            <span className="font-bold text-sm leading-tight text-[#1B4D3E]">Live<br />route</span>
           </button>
         </div>
-      ) : (
-        <>
-          <div className="grid grid-cols-2 gap-3">
-            <Stat label="Today" value={deliveredToday} hint="deliveries" />
-            <Stat label="All time" value={deliveredTotal} hint="deliveries" />
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <button
-              type="button"
-              onClick={() => setActiveTab('orders')}
-              className="skeuo-btn-emerald p-4 rounded-2xl flex items-center gap-3 text-left active:scale-[0.98] transition-transform"
-            >
-              <PackageCheck className="w-7 h-7 opacity-90 shrink-0" />
-              <span className="font-bold text-sm leading-tight">Active<br />tasks</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('map')}
-              className="skeuo-btn-light p-4 rounded-2xl flex items-center gap-3 text-left active:scale-[0.98] transition-transform"
-            >
-              <MapIcon className="w-7 h-7 text-[#1B4D3E] shrink-0" />
-              <span className="font-bold text-sm leading-tight text-[#1B4D3E]">Live<br />route</span>
-            </button>
-          </div>
-        </>
       )}
     </div>
   );
@@ -475,35 +506,61 @@ function HomeTab({ user, isOnline, onSetOnline, isSavingDuty, dutyError, agentCo
 // Orders
 // ---------------------------------------------------------------------------
 
-function OrdersTab({ isOnline, agentCoords, legacyJobs, onVerifyPickup, onVerifyDelivery, onAcceptShopOrder, onDeclineShopOrder }) {
-  if (!isOnline) {
-    return (
-      <div className="skeuo-card rounded-[1.5rem] text-center py-16 px-5">
-        <span className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#1B4D3E]/10 text-[#1B4D3E]">
-          <Truck className="w-7 h-7" />
-        </span>
-        <h3 className="font-black text-[#1B4D3E] mb-2">You are off duty</h3>
-        <p className="text-sm text-[#8A7E6B] leading-relaxed">
-          Go on duty from Home to be offered pickups.
-        </p>
-      </div>
-    );
-  }
+/**
+ * Off duty no longer hides the list.
+ *
+ * It used to return a bare "You are off duty" card and nothing else, while the
+ * header bell said "New pickup at a shop — accept or decline" — for a job
+ * already assigned to this rider, which the accept endpoint takes whatever the
+ * duty switch says (routes/rider.js gates on approval, not duty). The one tap
+ * that bell asked for was on no screen at all.
+ *
+ * Off duty now shows what is ALREADY this rider's — `assignedTo` is set only on
+ * their own jobs, since `visibilityFilter` returns nobody else's — and leaves
+ * the unclaimed pool out, because that is the part going on duty is for.
+ */
+function OrdersTab({ isOnline, onSetOnline, isSavingDuty, agentCoords, legacyJobs, onVerifyPickup, onVerifyDelivery, onAcceptShopOrder, onDeclineShopOrder }) {
+  const visibleJobs = isOnline ? legacyJobs : legacyJobs.filter((o) => o.assignedTo);
 
   return (
     <div className="space-y-5 animate-fade-in">
+      {!isOnline && (
+        <div className="skeuo-card rounded-2xl p-4 flex items-center gap-3">
+          <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#1B4D3E]/10 text-[#1B4D3E] shrink-0">
+            <Truck className="w-5 h-5" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <h3 className="font-black text-[#1B4D3E] text-[15px] leading-tight">You are off duty</h3>
+            <p className="text-[13px] text-[#8A7E6B] leading-snug mt-0.5">No new pickups until you go on duty.</p>
+          </div>
+          {/* Right here, not "go to Home" — the rider is looking at this list
+              because they want work. */}
+          <button
+            type="button"
+            onClick={() => onSetOnline(true)}
+            disabled={isSavingDuty}
+            className="skeuo-btn-emerald font-black text-[14px] px-4 py-2.5 rounded-xl shrink-0 active:scale-[0.97] transition-transform disabled:opacity-60"
+          >
+            {isSavingDuty ? 'Going…' : 'Go on duty'}
+          </button>
+        </div>
+      )}
+
       {/* The market flow, which is the real one: offers, the stall round, and
-          the live route. MarketPickups renders nothing when there is neither. */}
+          the live route. It shows a job already in hand whether or not the
+          rider is on duty. With no direct orders either, ITS empty card is the
+          page's — this tab used to be blank on a quiet day, which reads as
+          broken rather than as "nothing yet". */}
       <div className="-mx-4">
-        <MarketPickups isOnline={isOnline} riderPosition={agentCoords} hideIdleEmpty />
+        <MarketPickups isOnline={isOnline} riderPosition={agentCoords} hideIdleEmpty={visibleJobs.length > 0} />
       </div>
 
-      {legacyJobs.length > 0 && (
+      {visibleJobs.length > 0 && (
         <section className="space-y-3">
           <h2 className="text-[11.5px] font-black text-[#8A7E6B] uppercase tracking-wider px-1">
             Direct orders
           </h2>
-          {legacyJobs.map((order) => (
+          {visibleJobs.map((order) => (
             <LegacyJobCard
               key={order.serverId || order.id}
               order={order}
@@ -833,11 +890,11 @@ function DeliveriesTab({ delivered, deliveredToday }) {
 
       <div className="bg-[#EAF3F8] border border-[#C5D8E4] rounded-2xl p-4 flex items-start gap-2.5">
         <Info className="w-4 h-4 text-[#1D4E6B] shrink-0 mt-0.5" />
+        {/* Two short lines, not four: the reason (no rider payout ledger) is
+            in the comment above, and a rider needs only what to do about it. */}
         <p className="text-[14px] text-[#1D4E6B] leading-relaxed">
-          <span className="font-bold block">Payouts are not tracked here yet.</span>
-          This app records the deliveries you complete, but the platform has no rider payout
-          ledger, so it cannot tell you what you have earned. Check with the market office for
-          what you are owed.
+          <span className="font-bold block">Pay is not shown in the app yet.</span>
+          Ask the market office what you are owed.
         </p>
       </div>
 
@@ -848,21 +905,25 @@ function DeliveriesTab({ delivered, deliveredToday }) {
             Nothing completed yet. Deliveries you finish appear here.
           </p>
         ) : (
-          <ul className="space-y-3">
+          <ul className="divide-y divide-[#EAE3D2]">
+            {/* Name first and the date beside it; the order number drops to a
+                quiet second line. It used to be a bold column on the right,
+                as wide as the name and squeezing it, for a figure a rider only
+                ever reads when someone asks about one specific order. */}
             {delivered.slice(0, 20).map((order) => (
-              <li key={order.serverId || order.id} className="flex justify-between items-center gap-2">
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-10 h-10 bg-[#1B4D3E]/10 rounded-full flex items-center justify-center shrink-0">
-                    <CheckCircle2 className="w-5 h-5 text-[#1B4D3E]" />
-                  </div>
-                  <div className="min-w-0">
-                    <p className="font-bold text-[#2D2A26] text-sm truncate">
+              <li key={order.serverId || order.id} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
+                <div className="w-10 h-10 bg-[#1B4D3E]/10 rounded-full flex items-center justify-center shrink-0">
+                  <CheckCircle2 className="w-5 h-5 text-[#1B4D3E]" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <p className="font-bold text-[#2D2A26] text-[14.5px] truncate">
                       {order.marketName || order.customerName}
                     </p>
-                    <p className="text-xs text-[#8A7E6B]">{order.time}</p>
+                    <p className="text-[12.5px] font-semibold text-[#8A7E6B] shrink-0 tabular-nums">{order.time}</p>
                   </div>
+                  <p className="text-[12px] text-[#A39A88] font-mono truncate mt-0.5">{order.id}</p>
                 </div>
-                <span className="text-xs font-bold text-[#8A7E6B] shrink-0">{order.id}</span>
               </li>
             ))}
           </ul>

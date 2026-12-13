@@ -42,8 +42,11 @@ export default function StallPanel({ user, stall: initialStall, onLogout }) {
   const [offers, setOffers] = useState([]);
   const [packing, setPacking] = useState([]);
   const [loading, setLoading] = useState(true);
-  // Collapsed by default — the offer feed is what this panel is opened for.
+  // The bulk stock editor. Closed by default — the offer feed is what this
+  // panel is opened for.
   const [showStock, setShowStock] = useState(false);
+  // The stock list shows its first few rows until asked for the rest.
+  const [showAllStock, setShowAllStock] = useState(false);
   const [busyOrder, setBusyOrder] = useState(null);
   const [earnings, setEarnings] = useState(null);
   const [withdrawing, setWithdrawing] = useState(false);
@@ -312,7 +315,7 @@ export default function StallPanel({ user, stall: initialStall, onLogout }) {
   };
 
   return (
-    <div className="min-h-screen bg-[#F6F8F6] pb-24">
+    <div className="min-h-screen bg-[#F6F8F6] pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))]">
       <header className="sticky top-0 z-20 bg-white border-b border-gray-200 shadow-sm">
         <div className="px-4 py-3 flex items-center gap-3">
           <div className="w-11 h-11 rounded-2xl bg-[#0B7A37] flex items-center justify-center shrink-0">
@@ -371,76 +374,23 @@ export default function StallPanel({ user, stall: initialStall, onLogout }) {
           </div>
         )}
 
-        {/* --- Declared stock ---------------------------------------------
-            Auto-accept fires only where the stall has declared enough stock
-            for the line, so without this screen the switch above could never
-            do anything — which is what the warning on toggling it says, with
-            nowhere to send anyone. Collapsed by default: the offer feed is
-            what a shopkeeper opens this panel for. */}
+        {/* --- Where things stand ----------------------------------------
+            Three counts, each a jump to its section. A shopkeeper glancing up
+            from the table sees at once whether anything is waiting on them. */}
         {!loading && (
-          <section>
-            <button
-              type="button"
-              onClick={() => setShowStock((v) => !v)}
-              className="w-full flex items-center justify-between gap-3 p-3 rounded-2xl bg-white border border-gray-200 hover:border-emerald-300 transition-colors text-left"
-            >
-              <span className="flex items-center gap-2 min-w-0">
-                <Boxes className="w-4 h-4 text-[#0B7A37] shrink-0" />
-                <span className="text-[14.5px] font-extrabold text-[#0F1F17] truncate">
-                  On my table
-                </span>
-                {stall?.autoAccept && (
-                  <span className="text-[11.5px] font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded-full px-2 py-0.5 shrink-0">
-                    powers auto-accept
-                  </span>
-                )}
-              </span>
-              <ChevronDown
-                className={`w-4 h-4 text-[#5B6B62] shrink-0 transition-transform ${showStock ? 'rotate-180' : ''}`}
-              />
-            </button>
-
-            {showStock && (
-              <div className="mt-3">
-                <StallInventoryEditor autoAccept={Boolean(stall?.autoAccept)} />
-              </div>
-            )}
-          </section>
+          <nav aria-label="Jump to a section" className="grid grid-cols-3 gap-2">
+            <JumpTile target="stall-offers" label="New offers" count={offers.length} tone={offers.length > 0 ? 'amber' : 'idle'} />
+            <JumpTile target="stall-packing" label="To pack" count={packing.length} tone={packing.length > 0 ? 'green' : 'idle'} />
+            <JumpTile target="stall-stock" label="In stock" count={held.length} tone="idle" />
+          </nav>
         )}
 
-        {/* --- Money ------------------------------------------------------- */}
-        {earnings && <EarningsCard
-          earnings={earnings}
-          busy={withdrawing}
-          onWithdraw={handleWithdraw}
-        />}
-
-        {/* --- What is on the table ---------------------------------------- */}
-        <section>
-          <SectionHeading
-            icon={<Boxes className="w-4 h-4" />}
-            title="My stock"
-            count={held.length}
-            tone="emerald"
-          />
-
-          {!loading && held.length === 0 && (
-            <EmptyState
-              icon={<Boxes className="w-6 h-6" />}
-              title="Nothing listed yet"
-              body="Tap + to say what you are holding today. Orders go to the stalls that can fill most of them, so a stall that lists nothing is never the best answer."
-            />
-          )}
-
-          <div className="space-y-2">
-            {held.map((item) => (
-              <StockRow key={item.id} item={item} onEdit={() => setEditing(item)} />
-            ))}
-          </div>
-        </section>
-
-        {/* --- Live offers ------------------------------------------------- */}
-        <section>
+        {/* --- Live offers -------------------------------------------------
+            First on the page. An offer is live for seconds before it moves to
+            the next stall, and it used to sit BELOW the stock list — a stall
+            holding thirty-odd lines had its offers nine screens down, under
+            the one countdown on this panel that actually matters. */}
+        <section id="stall-offers" className="scroll-mt-36">
           <SectionHeading
             icon={<Timer className="w-4 h-4" />}
             title="New offers"
@@ -450,7 +400,8 @@ export default function StallPanel({ user, stall: initialStall, onLogout }) {
 
           {!loading && offers.length === 0 && (
             <EmptyState
-              icon={<ShoppingBasket className="w-6 h-6" />}
+              compact
+              icon={<ShoppingBasket className="w-5 h-5" />}
               title="Nothing on offer"
               body="Orders come to the stalls that can fill most of them, least busy first. Declaring your stock makes yours easier to pick."
             />
@@ -542,8 +493,9 @@ export default function StallPanel({ user, stall: initialStall, onLogout }) {
           </div>
         </section>
 
+
         {/* --- Committed work ---------------------------------------------- */}
-        <section>
+        <section id="stall-packing" className="scroll-mt-36">
           <SectionHeading
             icon={<Package className="w-4 h-4" />}
             title="To pack"
@@ -553,7 +505,8 @@ export default function StallPanel({ user, stall: initialStall, onLogout }) {
 
           {!loading && packing.length === 0 && (
             <EmptyState
-              icon={<Package className="w-6 h-6" />}
+              compact
+              icon={<Package className="w-5 h-5" />}
               title="Nothing to pack"
               body="Items you accept show up here to bag for the rider."
             />
@@ -632,19 +585,95 @@ export default function StallPanel({ user, stall: initialStall, onLogout }) {
             })}
           </div>
         </section>
+
+        {/* --- Money ------------------------------------------------------- */}
+        {earnings && <EarningsCard
+          earnings={earnings}
+          busy={withdrawing}
+          onWithdraw={handleWithdraw}
+        />}
+
+
+        {/* --- What is on the table ----------------------------------------
+            Last, and folded to a few rows. The full list is one tap away, and
+            so is the bulk editor — which used to be a second, separately
+            headed "On my table" section above this one for the same stock,
+            so a shopkeeper met two stock lists before reaching any offer.
+            Auto-accept fires only where stock is declared (see
+            StallInventoryEditor), which is why that editor stays reachable
+            from here rather than being dropped. */}
+        <section id="stall-stock" className="scroll-mt-36">
+          <SectionHeading
+            icon={<Boxes className="w-4 h-4" />}
+            title="My stock"
+            count={held.length}
+            tone="emerald"
+            action={!loading && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (showStock) refresh({ slow: true });
+                  setShowStock((v) => !v);
+                }}
+                className="text-[13.5px] font-bold text-[#0B7A37] px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 active:scale-95 transition"
+              >
+                {showStock ? 'Done' : 'Edit all'}
+              </button>
+            )}
+          />
+
+          {stall?.autoAccept && !showStock && (
+            <p className="text-[13px] text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 mb-3 flex items-center gap-1.5">
+              <Zap className="w-3.5 h-3.5 shrink-0" />
+              Auto-accept takes orders using this stock.
+            </p>
+          )}
+
+          {showStock ? (
+            <StallInventoryEditor autoAccept={Boolean(stall?.autoAccept)} />
+          ) : (
+            <>
+              {!loading && held.length === 0 && (
+                <EmptyState
+                  icon={<Boxes className="w-6 h-6" />}
+                  title="Nothing listed yet"
+                  body="Tap Add stock to say what you are holding today. Orders go to the stalls that can fill most of them, so a stall that lists nothing is never the best answer."
+                />
+              )}
+
+              <div className="space-y-2">
+                {(showAllStock ? held : held.slice(0, STOCK_PREVIEW)).map((item) => (
+                  <StockRow key={item.id} item={item} onEdit={() => setEditing(item)} />
+                ))}
+              </div>
+
+              {held.length > STOCK_PREVIEW && (
+                <button
+                  type="button"
+                  onClick={() => setShowAllStock((v) => !v)}
+                  className="mt-2 w-full flex items-center justify-center gap-1.5 py-3 rounded-2xl bg-white border border-gray-200 text-[14.5px] font-bold text-[#0B7A37] active:scale-[0.99] transition"
+                >
+                  {showAllStock ? 'Show fewer' : `Show all ${held.length}`}
+                  <ChevronDown className={`w-4 h-4 transition-transform ${showAllStock ? 'rotate-180' : ''}`} />
+                </button>
+              )}
+            </>
+          )}
+        </section>
       </main>
 
       {/*
-        The + is fixed at the bottom centre, where a thumb reaches it on a phone
-        held one-handed. It is the only way onto the stock screen, so it stays
-        put rather than scrolling away with the list.
+        Fixed at the bottom centre, where a thumb reaches it on a phone held
+        one-handed. It is the only way onto the stock screen, so it stays put
+        rather than scrolling away with the list. It says what it does: a bare
+        + read as "new order" as easily as "new stock".
       */}
       <button
         onClick={() => setPickerOpen(true)}
-        className="fixed bottom-6 left-1/2 -translate-x-1/2 z-30 w-14 h-14 rounded-full bg-[#0B7A37] text-white shadow-lg shadow-black/20 flex items-center justify-center active:scale-95 transition"
-        aria-label="Add a product to your stock"
+        className="fixed bottom-[calc(1.25rem+env(safe-area-inset-bottom,0px))] left-1/2 -translate-x-1/2 z-30 h-14 pl-5 pr-6 rounded-full bg-[#0B7A37] text-white text-[15.5px] font-extrabold shadow-lg shadow-emerald-900/30 flex items-center gap-2 active:scale-95 transition"
       >
-        <Plus className="w-7 h-7" />
+        <Plus className="w-6 h-6" strokeWidth={2.75} />
+        Add stock
       </button>
 
       {pickerOpen && (
@@ -668,6 +697,9 @@ export default function StallPanel({ user, stall: initialStall, onLogout }) {
     </div>
   );
 }
+
+/** How many stock rows show before "Show all". */
+const STOCK_PREVIEW = 5;
 
 /** One product this stall is holding. Price is the market's, and is not editable. */
 function StockRow({ item, onEdit }) {
@@ -1116,7 +1148,7 @@ function StatusChip({ status, collected }) {
   );
 }
 
-function SectionHeading({ icon, title, count, tone }) {
+function SectionHeading({ icon, title, count, tone, action }) {
   const toneClass = tone === 'amber' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800';
   return (
     <div className="flex items-center gap-2 mb-3">
@@ -1125,11 +1157,58 @@ function SectionHeading({ icon, title, count, tone }) {
       {count > 0 && (
         <span className={`text-[12.5px] font-bold px-2 py-0.5 rounded-full ${toneClass}`}>{count}</span>
       )}
+      {action && <span className="ml-auto">{action}</span>}
     </div>
   );
 }
 
-function EmptyState({ icon, title, body }) {
+/**
+ * One count at the top of the panel, and a jump to the section it counts.
+ *
+ * Amber pulses while offers are waiting — they expire, so it is the one tile
+ * that is a prompt rather than a figure.
+ */
+function JumpTile({ target, label, count, tone }) {
+  const toneClass = {
+    amber: 'bg-amber-50 border-amber-300 text-amber-900',
+    green: 'bg-emerald-50 border-emerald-300 text-emerald-900',
+    idle: 'bg-white border-gray-200 text-[#0F1F17]',
+  }[tone];
+
+  return (
+    <button
+      type="button"
+      onClick={() => document.getElementById(target)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+      className={`relative rounded-2xl border px-3 py-3 text-left active:scale-[0.97] transition ${toneClass}`}
+    >
+      {tone === 'amber' && (
+        <span className="absolute top-2.5 right-2.5 w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse" aria-hidden="true" />
+      )}
+      <span className="block text-[24px] font-black leading-none tabular-nums">{count}</span>
+      <span className="block text-[12.5px] font-bold mt-1.5 opacity-75">{label}</span>
+    </button>
+  );
+}
+
+/**
+ * `compact` is for the sections that are usually empty and sit above the
+ * stock list — two tall placeholders stacked there pushed everything real off
+ * the first screen while saying "nothing yet" twice.
+ */
+function EmptyState({ icon, title, body, compact = false }) {
+  if (compact) {
+    return (
+      <div className="bg-white rounded-2xl border border-dashed border-gray-300 px-4 py-3.5 flex items-start gap-3">
+        <div className="w-10 h-10 rounded-xl bg-gray-100 text-[#5B6B62] flex items-center justify-center shrink-0">
+          {icon}
+        </div>
+        <div className="min-w-0">
+          <p className="text-[15px] font-bold text-[#0F1F17]">{title}</p>
+          <p className="text-[13.5px] text-[#5B6B62] mt-0.5 leading-snug">{body}</p>
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="bg-white rounded-2xl border border-dashed border-gray-300 px-5 py-8 text-center">
       <div className="w-12 h-12 rounded-2xl bg-gray-100 text-[#5B6B62] flex items-center justify-center mx-auto mb-3">

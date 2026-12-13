@@ -3,7 +3,7 @@ import {
   Store, Package, ShoppingBag, CheckCircle2, Clock, Truck,
   MapPin, LogOut, User, LayoutDashboard, Plus, Edit, Trash2,
   AlertTriangle, Navigation, Check, Camera, TrendingUp, BarChart3, Settings, ArrowLeft, Wallet, RefreshCw, X, Lock, ShieldAlert, Bike,
-  Phone, Loader2,
+  Phone, Loader2, ChevronRight,
 } from 'lucide-react';
 import { startPhoneChange, verifyPhoneChange, describePhoneProblem } from '../services/auth';
 import { fetchShopEarnings, withdrawShopEarnings, fetchNearbyRider, updateMyShop } from '../services/shops';
@@ -259,12 +259,19 @@ export default function ShopkeeperPanel({ user, orders, shopProfile = null, prod
     };
   });
 
-  // Automatically prompt for Shop Name, Shop No, and Address if missing (e.g. login with new phone number)
-  useEffect(() => {
-    if (!profileData.shopNo || !profileData.shopName || profileData.shopName === 'Shopkeeper User' || profileData.shopName === '') {
-      setIsEditProfileOpen(true);
-    }
-  }, []);
+  /**
+   * Whether the profile still has blanks worth asking about.
+   *
+   * This used to OPEN the edit modal on mount whenever it was true, so the
+   * first thing a shopkeeper saw — on every fresh device, since these fields
+   * live in per-device storage — was a form over their own dashboard, asking
+   * for a Shop No it warns can never be changed again. A permanent value is the
+   * worst thing to demand under a popup. It is now a card on the dashboard the
+   * shopkeeper can act on or dismiss, and the modal opens only when asked.
+   */
+  const profileIncomplete =
+    !profileData.shopNo || !profileData.shopName || profileData.shopName === 'Shopkeeper User';
+  const [profileNudgeDismissed, setProfileNudgeDismissed] = useState(false);
 
   /**
    * Changing the phone number, unlike the rest of this modal, is not a plain
@@ -729,6 +736,31 @@ export default function ShopkeeperPanel({ user, orders, shopProfile = null, prod
   // Render Screens
   const renderDashboard = () => (
     <div className="space-y-6 animate-fade-in pb-20">
+      {/*
+        New orders first, as an action, whenever there are any. A Pending order
+        waits on THIS shopkeeper to accept it, and on the dashboard it was only
+        ever a number in a tile that could not be tapped.
+      */}
+      {pendingOrders.length > 0 && (
+        <button
+          type="button"
+          onClick={() => { setActiveTab('orders'); setActiveScreen('list'); }}
+          className="w-full bg-orange-500 text-white rounded-2xl p-4 flex items-center gap-3 text-left shadow-md shadow-orange-500/25 active:scale-[0.99] transition"
+        >
+          <span className="relative w-11 h-11 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
+            <ShoppingBag className="w-6 h-6" />
+            <span className="absolute -top-1 -right-1 w-3 h-3 rounded-full bg-white animate-pulse" aria-hidden="true" />
+          </span>
+          <span className="flex-1 min-w-0">
+            <span className="block font-black text-[16px] leading-tight">
+              {pendingOrders.length} new order{pendingOrders.length === 1 ? '' : 's'}
+            </span>
+            <span className="block text-[13px] text-white/85 mt-0.5">Accept or reject now</span>
+          </span>
+          <span className="bg-white text-orange-600 text-[13.5px] font-black px-3.5 py-2 rounded-xl shrink-0">Open</span>
+        </button>
+      )}
+
       {/* Top Profile & Store Toggle */}
       <div className="flex items-center justify-between bg-white p-5 rounded-2xl shadow-sm border border-gray-100">
         <div className="flex items-center gap-3">
@@ -767,29 +799,68 @@ export default function ShopkeeperPanel({ user, orders, shopProfile = null, prod
         </div>
       </div>
 
-      {/* Stats Grid */}
-      <div className="grid grid-cols-2 gap-4">
-        <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 flex flex-col items-center justify-center text-center">
-          <ShoppingBag className="w-6 h-6 text-orange-500 mb-2" />
-          <span className="text-2xl font-black text-gray-900">{pendingOrders.length}</span>
-          <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">Pending Orders</span>
-        </div>
-        <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 flex flex-col items-center justify-center text-center">
-          <TrendingUp className="w-6 h-6 text-green-500 mb-2" />
-          <span className="text-2xl font-black text-green-600">₹{revenueToday}</span>
-          <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">Today's Revenue</span>
-        </div>
-        <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 flex flex-col items-center justify-center text-center">
-          <CheckCircle2 className="w-6 h-6 text-blue-500 mb-2" />
-          <span className="text-2xl font-black text-gray-900">{deliveredOrders.length}</span>
-          <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">Today's Deliveries</span>
-        </div>
-        <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 flex flex-col items-center justify-center text-center">
-          <AlertTriangle className="w-6 h-6 text-red-500 mb-2" />
-          <span className="text-2xl font-black text-red-600">{lowStockItems.length}</span>
-          <span className="text-xs font-bold text-red-400 uppercase tracking-wider">Low Stock</span>
-        </div>
+      {/* Stats — each tile goes where its number can be acted on. */}
+      <div className="grid grid-cols-2 gap-3">
+        <StatTile
+          icon={<ShoppingBag className="w-5 h-5 text-orange-500" />}
+          value={pendingOrders.length}
+          label="New orders"
+          onClick={() => { setActiveTab('orders'); setActiveScreen('list'); }}
+        />
+        <StatTile
+          icon={<TrendingUp className="w-5 h-5 text-green-500" />}
+          value={`₹${revenueToday}`}
+          valueClass="text-green-600"
+          label="Today's revenue"
+          onClick={() => { setActiveTab('analytics'); setActiveScreen('list'); }}
+        />
+        {/* Today's, as the label says. It counted every delivered order the
+            panel had loaded — the same never-resets bug "Today's Revenue" had
+            and was fixed for (see `todaysDelivered`), left behind beside it. */}
+        <StatTile
+          icon={<CheckCircle2 className="w-5 h-5 text-blue-500" />}
+          value={todaysDelivered.length}
+          label="Delivered today"
+          onClick={() => { setActiveTab('orders'); setActiveScreen('list'); }}
+        />
+        {/* Out of stock is what it counts (`isOutofStock`); "Low stock" promised
+            an earlier warning than it gives. */}
+        <StatTile
+          icon={<AlertTriangle className={`w-5 h-5 ${lowStockItems.length > 0 ? 'text-red-500' : 'text-gray-400'}`} />}
+          value={lowStockItems.length}
+          valueClass={lowStockItems.length > 0 ? 'text-red-600' : 'text-gray-900'}
+          label="Out of stock"
+          onClick={() => setActiveScreen('inventory')}
+        />
       </div>
+
+      {profileIncomplete && !profileNudgeDismissed && (
+        <div className="bg-white rounded-2xl border border-emerald-200 shadow-sm p-4 flex items-start gap-3">
+          <span className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
+            <Edit className="w-5 h-5" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="font-extrabold text-gray-900 text-[15px] leading-tight">Finish your shop profile</p>
+            <p className="text-[13px] text-gray-500 mt-0.5 leading-snug">Add your shop number and address.</p>
+            <div className="flex gap-2 mt-3">
+              <button
+                type="button"
+                onClick={() => setIsEditProfileOpen(true)}
+                className="bg-[#0B7A37] text-white text-[13.5px] font-bold px-4 py-2 rounded-xl active:scale-95 transition"
+              >
+                Add details
+              </button>
+              <button
+                type="button"
+                onClick={() => setProfileNudgeDismissed(true)}
+                className="text-gray-500 text-[13.5px] font-bold px-3 py-2 rounded-xl active:bg-gray-100"
+              >
+                Later
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Quick Actions */}
       <div>
@@ -2118,4 +2189,20 @@ const NavButton = ({ icon: Icon, label, isActive, onClick }) => (
   </button>
 );
 
-
+/** One dashboard figure, tappable through to the screen that acts on it. */
+function StatTile({ icon, value, label, valueClass = 'text-gray-900', onClick }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 text-left active:scale-[0.97] hover:border-emerald-200 transition"
+    >
+      <span className="flex items-center justify-between">
+        <span className="w-9 h-9 rounded-xl bg-gray-50 flex items-center justify-center">{icon}</span>
+        <ChevronRight className="w-4 h-4 text-gray-300" />
+      </span>
+      <span className={`block text-[26px] font-black leading-none mt-3 tabular-nums ${valueClass}`}>{value}</span>
+      <span className="block text-[13px] font-bold text-gray-500 mt-1.5">{label}</span>
+    </button>
+  );
+}
