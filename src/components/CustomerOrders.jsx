@@ -3,6 +3,7 @@ import { setScheduleStatus, cancelSchedule, describeRecurrence } from '../servic
 import { isFeatureEnabled } from '../services/apiClient';
 import { Package, Clock, IndianRupee, MapPin, ArrowRight, ShoppingBag, CalendarRange, RotateCw, RotateCcw, PauseCircle, PlayCircle, Trash2, CalendarDays, CalendarClock, Calendar as CalendarIcon, ChevronRight, Navigation, X, AlertTriangle, Lock } from 'lucide-react';
 import OrderRating from './OrderRating';
+import OrderIssueReport from './OrderIssueReport';
 import { useLanguage } from '../i18n/LanguageContext';
 import { useBackLayer } from '../hooks/useBackLayer';
 import { dateLocale } from '../i18n/catalog';
@@ -410,6 +411,7 @@ export default function CustomerOrders({
                   </div>
 
                   {order.status === 'Delivered' && <OrderRating order={order} />}
+                  {order.status === 'Delivered' && <OrderIssueReport order={order} />}
 
                   {onReorder && ['Delivered', 'Cancelled'].includes(order.status) && order.items?.length > 0 && (
                     <button

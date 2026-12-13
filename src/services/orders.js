@@ -402,3 +402,21 @@ export async function verifyDeliveryCode(orderId, code) {
   const result = await api.post(`/orders/${orderId}/verify-delivery`, { code });
   return toUiOrder(result.data);
 }
+
+/** The customer's problem report on one order, or null if none was filed. */
+export async function fetchOrderIssue(orderId) {
+  const result = await api.get(`/orders/${orderId}/issue`);
+  return result.data.issue;
+}
+
+/**
+ * Report a problem with a delivered order.
+ * @param {{kind: string, note?: string, items?: Array<{productId: string, quantity: number}>}} report
+ */
+export async function reportOrderIssue(orderId, { kind, note = '', items = [] }) {
+  const body = { kind };
+  if (note.trim()) body.note = note.trim();
+  if (items.length > 0) body.items = items;
+  const result = await api.post(`/orders/${orderId}/issue`, body);
+  return result.data.issue;
+}

@@ -12,7 +12,11 @@ const RiderBankDetails = require('../models/RiderBankDetails');
 const WalletTransaction = require('../models/WalletTransaction');
 const PlatformEarning = require('../models/PlatformEarning');
 const { requireAuth, requireRole } = require('../middleware/auth');
-const { isConnected } = require('../db/connect');
+const { isConnected, withTransaction } = require('../db/connect');
+const OrderIssue = require('../models/OrderIssue');
+const wallet = require('../services/wallet');
+const { ApiError } = require('../middleware/errors');
+const { validate, z, fields } = require('../middleware/validate');
 const config = require('../config/env');
 const { startOfMarketDay } = require('../utils/marketDay');
 
@@ -871,5 +875,121 @@ router.get('/dump', ...developerGate, async (req, res, next) => {
     return next(err);
   }
 });
+
+/**
+ * Customer problem reports (models/OrderIssue.js).
+ *
+ * The list is newest first and capped; the heading count is a separate
+ * countDocuments, never the page length (see "A count in a heading" in
+ * CLAUDE.md).
+ */
+router.get(
+  '/issues',
+  ...developerGate,
+  validate({ query: z.object({ status: z.enum(OrderIssue.STATUSES).optional() }).strict() }),
+  async (req, res) => {
+    const filter = req.valid.query.status ? { status: req.valid.query.status } : {};
+    const [rows, total, open] = await Promise.all([
+      OrderIssue.find(filter)
+        .sort({ createdAt: -1 })
+        .limit(100)
+        .populate('customer', 'name phone')
+        .populate('order', 'orderNumber totalAmountPaise paymentMethod')
+        .lean(),
+      OrderIssue.countDocuments(filter),
+      OrderIssue.countDocuments({ status: 'open' }),
+    ]);
+    res.json({
+      data: {
+        total,
+        open,
+        issues: rows.map((issue) => ({
+          id: String(issue._id),
+          kind: issue.kind,
+          note: issue.note,
+          items: issue.items || [],
+          status: issue.status,
+          createdAt: issue.createdAt,
+          customer: issue.customer ? { name: issue.customer.name, phone: issue.customer.phone } : null,
+          order: issue.order
+            ? {
+                id: String(issue.order._id),
+                orderNumber: issue.order.orderNumber,
+                total: issue.order.totalAmountPaise / 100,
+                paymentMethod: issue.order.paymentMethod,
+              }
+            : null,
+          resolution: issue.status === 'open' ? null : {
+            note: issue.resolution?.note || '',
+            refund: (issue.resolution?.refundPaise || 0) / 100,
+            at: issue.resolution?.at || null,
+          },
+        })),
+      },
+    });
+  }
+);
+
+/**
+ * Settle a report: resolve (optionally refunding to the customer's wallet) or
+ * reject. One conditional write on `status: 'open'`, so two operators acting at
+ * once settle it once; the refund rides the same transaction and the ledger's
+ * `issue:<id>` idempotency key, so it cannot be paid twice either way. The
+ * refund is capped at what the order cost — a complaint is never a way to be
+ * paid more than was spent.
+ */
+router.post(
+  '/issues/:id/resolve',
+  ...developerGate,
+  validate({
+    params: z.object({ id: fields.objectId }).strict(),
+    body: z
+      .object({
+        status: z.enum(['resolved', 'rejected']),
+        note: z.string().trim().max(1000).optional(),
+        refund: z.number().min(0).max(100000).optional(),
+      })
+      .strict(),
+  }),
+  async (req, res) => {
+    const { id } = req.valid.params;
+    const { status, note = '', refund = 0 } = req.valid.body;
+    const refundPaise = Math.round(refund * 100);
+    if (status === 'rejected' && refundPaise > 0) {
+      throw new ApiError(400, 'A rejected report cannot carry a refund.', 'REFUND_ON_REJECT');
+    }
+
+    const issue = await OrderIssue.findById(id).populate('order', 'totalAmountPaise').lean();
+    if (!issue) throw new ApiError(404, 'Report not found.', 'NOT_FOUND');
+    if (issue.status !== 'open') throw new ApiError(409, 'This report is already settled.', 'ALREADY_SETTLED');
+    if (refundPaise > (issue.order?.totalAmountPaise || 0)) {
+      throw new ApiError(400, 'A refund cannot be more than the order cost.', 'REFUND_TOO_LARGE');
+    }
+
+    const settled = await withTransaction(async (session) => {
+      const updated = await OrderIssue.findOneAndUpdate(
+        { _id: id, status: 'open' },
+        { $set: { status, resolution: { note, refundPaise, by: req.user._id, at: new Date() } } },
+        { returnDocument: 'after', session }
+      );
+      if (!updated) return null;
+      if (refundPaise > 0) {
+        await wallet.credit({
+          userId: issue.customer,
+          amountPaise: refundPaise,
+          reason: 'order_refund',
+          idempotencyKey: `issue:${id}`,
+          order: issue.order?._id || null,
+          note: 'Refund for a reported problem',
+          session,
+        });
+      }
+      return updated;
+    });
+
+    if (!settled) throw new ApiError(409, 'This report is already settled.', 'ALREADY_SETTLED');
+    res.json({ data: { id, status: settled.status, refund: refundPaise / 100 } });
+  }
+);
 
 module.exports = router;

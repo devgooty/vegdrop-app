@@ -28,6 +28,7 @@ import PaymentsView from './views/PaymentsView';
 import ShopkeepersView from './views/ShopkeepersView';
 import DeliveryPartnersView from './views/DeliveryPartnersView';
 import AlertsView from './views/AlertsView';
+import IssuesView from './views/IssuesView';
 import SettingsDbView from './views/SettingsDbView';
 import CatalogSuggestionsView from './views/CatalogSuggestionsView';
 
@@ -67,6 +68,8 @@ export default function AdminLayout({ user, onLogout }) {
         return <CatalogSuggestionsView />;
       case 'delivery':
         return <DeliveryPartnersView />;
+      case 'issues':
+        return <IssuesView />;
       case 'notifications':
         return <AlertsView setActiveTab={setActiveTab} />;
       case 'settings':

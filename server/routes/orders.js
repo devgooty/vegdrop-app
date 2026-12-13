@@ -6,6 +6,7 @@ const Product = require('../models/Product');
 const Market = require('../models/Market');
 const Stall = require('../models/Stall');
 const User = require('../models/User');
+const OrderIssue = require('../models/OrderIssue');
 const config = require('../config/env');
 const { ApiError } = require('../middleware/errors');
 const { validate, z, fields } = require('../middleware/validate');
@@ -362,7 +363,7 @@ router.post(
     const order = await Order.findOneAndUpdate(
       { _id: id, customer: req.user._id, status: 'Delivered', 'rating.stars': { $exists: false } },
       { $set: { rating: { stars, comment, at: new Date() } } },
-      { new: true }
+      { returnDocument: 'after' }
     );
 
     if (!order) {
@@ -391,6 +392,110 @@ router.post(
     }
 
     return res.json({ data: { rating: order.rating } });
+  }
+);
+
+/**
+ * When the order was delivered: the last `Delivered` entry in its history,
+ * which every delivery path writes (services/dispatch.js), falling back to
+ * `updatedAt` for an order that predates that history.
+ */
+function deliveredAtOf(order) {
+  const entries = (order.statusHistory || []).filter((h) => h.status === 'Delivered');
+  return entries.length > 0 ? new Date(entries[entries.length - 1].at) : new Date(order.updatedAt);
+}
+
+function issueView(issue) {
+  if (!issue) return null;
+  return {
+    id: String(issue._id),
+    kind: issue.kind,
+    note: issue.note,
+    items: issue.items || [],
+    status: issue.status,
+    createdAt: issue.createdAt,
+    resolution: issue.status === 'open' ? null : {
+      note: issue.resolution?.note || '',
+      refund: (issue.resolution?.refundPaise || 0) / 100,
+      at: issue.resolution?.at || null,
+    },
+  };
+}
+
+/**
+ * Report a problem with a delivered order.
+ *
+ * Customer only, own order, delivered, inside `ISSUE_WINDOW_MS` of delivery —
+ * a complaint about produce a week later cannot be checked against anything.
+ * One report per order, enforced by the unique index rather than a read first,
+ * so two taps racing still file one. Items named must be lines of this order,
+ * at no more than the quantity bought.
+ */
+const ISSUE_WINDOW_MS = 48 * 60 * 60 * 1000;
+
+router.post(
+  '/:id/issue',
+  requireAuth,
+  requireRole('customer'),
+  validate({
+    params: z.object({ id: fields.objectId }).strict(),
+    body: z
+      .object({
+        kind: z.enum(OrderIssue.KINDS),
+        note: z.string().trim().max(1000).optional(),
+        items: z
+          .array(z.object({ productId: fields.objectId, quantity: z.number().int().min(1).max(99) }).strict())
+          .max(50)
+          .optional(),
+      })
+      .strict(),
+  }),
+  async (req, res) => {
+    const { id } = req.valid.params;
+    const { kind, note = '', items = [] } = req.valid.body;
+
+    const order = await Order.findOne({ _id: id, customer: req.user._id })
+      .select('status statusHistory updatedAt items')
+      .lean();
+    if (!order) throw new ApiError(404, 'Order not found.', 'NOT_FOUND');
+    if (order.status !== 'Delivered') {
+      throw new ApiError(409, 'You can report a problem once the order is delivered.', 'NOT_DELIVERED');
+    }
+    if (Date.now() - deliveredAtOf(order).getTime() > ISSUE_WINDOW_MS) {
+      throw new ApiError(409, 'Problems can be reported within 48 hours of delivery.', 'ISSUE_WINDOW_CLOSED');
+    }
+    if (kind === 'other' && !note) {
+      throw new ApiError(400, 'Tell us what went wrong.', 'NOTE_REQUIRED');
+    }
+
+    const lines = new Map(order.items.map((line) => [String(line.product), line]));
+    const named = [];
+    for (const item of items) {
+      const line = lines.get(item.productId);
+      if (!line || item.quantity > line.quantity) {
+        throw new ApiError(400, 'That item is not part of this order.', 'ITEM_NOT_IN_ORDER');
+      }
+      named.push({ product: line.product, name: line.name, quantity: item.quantity });
+    }
+
+    try {
+      const issue = await OrderIssue.create({ order: order._id, customer: req.user._id, kind, note, items: named });
+      return res.status(201).json({ data: { issue: issueView(issue) } });
+    } catch (err) {
+      if (err?.code === 11000) throw new ApiError(409, 'You already reported a problem with this order.', 'ALREADY_REPORTED');
+      throw err;
+    }
+  }
+);
+
+router.get(
+  '/:id/issue',
+  requireAuth,
+  requireRole('customer'),
+  validate({ params: z.object({ id: fields.objectId }).strict() }),
+  async (req, res) => {
+    const issue = await OrderIssue.findOne({ order: req.valid.params.id, customer: req.user._id }).lean();
+    return res.json({ data: { issue: issueView(issue) } });
   }
 );
 

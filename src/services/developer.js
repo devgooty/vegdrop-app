@@ -93,3 +93,22 @@ export async function fetchSystemDump() {
   const result = await api.get('/developer/dump');
   return result.data;
 }
+
+/** Customer problem reports, newest first. `status` filters: open|resolved|rejected. */
+export async function fetchOrderIssues(status = 'open') {
+  const result = await api.get(`/developer/issues${status ? `?status=${status}` : ''}`);
+  return result.data;
+}
+
+/**
+ * Settle a problem report. `refund` is rupees, credited to the customer's
+ * wallet once (the server refuses a refund above the order total or on a
+ * rejection).
+ */
+export async function resolveOrderIssue(id, { status, note = '', refund = 0 }) {
+  const body = { status };
+  if (note.trim()) body.note = note.trim();
+  if (refund > 0) body.refund = refund;
+  const result = await api.post(`/developer/issues/${id}/resolve`, body);
+  return result.data;
+}

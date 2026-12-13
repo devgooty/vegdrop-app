@@ -10,6 +10,7 @@ import {
   Bell, 
   Settings,
   Package,
+  MessageSquareWarning,
 } from 'lucide-react';
 
 const navItems = [
@@ -21,6 +22,7 @@ const navItems = [
   { id: 'catalog-suggestions', label: 'Catalog suggestions', icon: Package },
   { id: 'delivery', label: 'Delivery Analytics', icon: Bike },
   { id: 'orders', label: 'Orders Management', icon: ShoppingCart },
+  { id: 'issues', label: 'Problem reports', icon: MessageSquareWarning },
   { id: 'notifications', label: 'Alerts', icon: Bell },
   { id: 'settings', label: 'Settings', icon: Settings },
 ];
