@@ -35,7 +35,7 @@ export default function AdminAppLayout({ user, onLogout }) {
           isMobileOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
-        <div className="flex h-16 items-center justify-between border-b border-slate-100 px-5">
+        <div className="flex h-[calc(4rem+var(--vd-safe-top))] pt-safe items-center justify-between border-b border-slate-100 px-5">
           <div className="flex items-center gap-2">
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-900 text-sm font-black text-white">
               A
@@ -85,7 +85,7 @@ export default function AdminAppLayout({ user, onLogout }) {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col lg:pl-64">
-        <header className="sticky top-0 z-10 flex h-16 items-center justify-between border-b border-slate-200 bg-white px-4 shadow-sm lg:px-8">
+        <header className="sticky top-0 z-10 flex h-[calc(4rem+var(--vd-safe-top))] pt-safe items-center justify-between border-b border-slate-200 bg-white px-4 shadow-sm lg:px-8">
           <div className="flex min-w-0 items-center gap-3">
             <button
               type="button"

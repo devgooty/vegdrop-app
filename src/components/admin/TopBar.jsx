@@ -42,7 +42,7 @@ export default function TopBar({ setIsMobileOpen, activeTabLabel, user, onLogout
   }, []);
 
   return (
-    <div className="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-4 lg:px-8 z-10 relative shadow-sm">
+    <div className="h-[calc(4rem+var(--vd-safe-top))] pt-safe bg-white border-b border-slate-200 flex items-center justify-between px-4 lg:px-8 z-10 relative shadow-sm">
       
       {/* Left side: Mobile menu toggle + Context */}
       <div className="flex items-center gap-4">

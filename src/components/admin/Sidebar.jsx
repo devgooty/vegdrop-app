@@ -40,7 +40,7 @@ export default function Sidebar({ activeTab, setActiveTab, isMobileOpen, setIsMo
       <div className={`fixed top-0 left-0 bottom-0 w-64 bg-white border-r border-slate-200 z-50 flex flex-col transition-transform duration-300 ease-in-out ${isMobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}>
         
         {/* Brand */}
-        <div className="h-16 flex items-center px-6 border-b border-slate-100">
+        <div className="h-[calc(4rem+var(--vd-safe-top))] pt-safe flex items-center px-6 border-b border-slate-100">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-lg bg-green-500 flex items-center justify-center text-white font-bold text-xl">
               V
