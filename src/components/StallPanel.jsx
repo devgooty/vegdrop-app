@@ -315,8 +315,8 @@ export default function StallPanel({ user, stall: initialStall, onLogout }) {
   };
 
   return (
-    <div className="min-h-screen bg-[#F6F8F6] pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))]">
-      <header className="sticky top-0 z-20 bg-white border-b border-gray-200 shadow-sm">
+    <div className="min-h-screen bg-[#F6F8F6] pb-[calc(6.5rem+var(--vd-safe-bottom))]">
+      <header className="sticky top-0 z-20 bg-white border-b border-gray-200 shadow-sm pt-safe">
         <div className="px-4 py-3 flex items-center gap-3">
           <div className="w-11 h-11 rounded-2xl bg-[#0B7A37] flex items-center justify-center shrink-0">
             <Store className="w-5 h-5 text-white" />
@@ -670,7 +670,7 @@ export default function StallPanel({ user, stall: initialStall, onLogout }) {
       */}
       <button
         onClick={() => setPickerOpen(true)}
-        className="fixed bottom-[calc(1.25rem+env(safe-area-inset-bottom,0px))] left-1/2 -translate-x-1/2 z-30 h-14 pl-5 pr-6 rounded-full bg-[#0B7A37] text-white text-[15.5px] font-extrabold shadow-lg shadow-emerald-900/30 flex items-center gap-2 active:scale-95 transition"
+        className="fixed bottom-[calc(1.25rem+var(--vd-safe-bottom))] left-1/2 -translate-x-1/2 z-30 h-14 pl-5 pr-6 rounded-full bg-[#0B7A37] text-white text-[15.5px] font-extrabold shadow-lg shadow-emerald-900/30 flex items-center gap-2 active:scale-95 transition"
       >
         <Plus className="w-6 h-6" strokeWidth={2.75} />
         Add stock

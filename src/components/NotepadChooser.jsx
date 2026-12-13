@@ -16,7 +16,7 @@ export default function NotepadChooser({ onChoose, onClose }) {
 
   return (
     <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center z-[200] animate-fade-in">
-      <div className="bg-white rounded-t-[2rem] sm:rounded-[2rem] w-full sm:max-w-sm p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] shadow-2xl border border-gray-100 animate-scale-in">
+      <div className="bg-white rounded-t-[2rem] sm:rounded-[2rem] w-full sm:max-w-sm p-5 pb-[calc(1.25rem+var(--vd-safe-bottom))] shadow-2xl border border-gray-100 animate-scale-in">
         <div className="flex items-start justify-between mb-1">
           <div>
             <h3 className="font-black text-[#1B4D3E] text-base">{t('notepad.chooserTitle')}</h3>

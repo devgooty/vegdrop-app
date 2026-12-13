@@ -542,7 +542,7 @@ function PresenceGate({ market, required, state, onVerify }) {
 
 function Shell({ children }) {
   return (
-    <div className="min-h-screen bg-[#F6F8F6] px-4 py-8">
+    <div className="min-h-screen bg-[#F6F8F6] px-4 pt-safe-6 pb-8">
       <div className="max-w-md mx-auto space-y-4">{children}</div>
     </div>
   );

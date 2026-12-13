@@ -2638,8 +2638,8 @@ export default function App() {
             ? /* Lock the viewport like search, and reserve room for the floating
                  pill (taller than the old 4rem bar) so the chat composer is not
                  trapped under it. */
-              'h-dvh overflow-hidden justify-start pb-[calc(5.75rem+env(safe-area-inset-bottom,0px))]'
-            : 'min-h-screen justify-between pb-[calc(5.75rem+env(safe-area-inset-bottom,0px))]'
+              'h-dvh overflow-hidden justify-start pb-[calc(5.75rem+var(--vd-safe-bottom))]'
+            : 'min-h-screen justify-between pb-[calc(5.75rem+var(--vd-safe-bottom))]'
       }`}
       ref={shellRef}
     >
@@ -2969,7 +2969,7 @@ export default function App() {
                    of its own — unlike Orders, which draws a bar carrying its own
                    pt-safe-6 — so nothing was reserving room for the status bar / notch
                    above the menu list, and it opened flush against the top edge. */
-                <div className="p-2 sm:p-6 pt-safe-6 text-center space-y-1 sm:space-y-6 animate-fade-in bg-gradient-to-br from-slate-50 to-emerald-50/40 pb-6 flex flex-col min-h-[calc(100dvh-4rem-env(safe-area-inset-bottom,0px))]">
+                <div className="p-2 sm:p-6 pt-safe-6 text-center space-y-1 sm:space-y-6 animate-fade-in bg-gradient-to-br from-slate-50 to-emerald-50/40 pb-6 flex flex-col min-h-[calc(100dvh-4rem-var(--vd-safe-bottom))]">
                   {user ? (
                     <div className="max-w-sm mx-auto relative mt-0 sm:mt-4 flex-1 flex flex-col w-full">
                       

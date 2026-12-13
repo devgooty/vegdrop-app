@@ -196,7 +196,7 @@
 
 .vd-voice-overlay-close {
   position: absolute;
-  top: max(0.75rem, env(safe-area-inset-top));
+  top: max(0.75rem, var(--vd-safe-top));
   right: 0.75rem;
   width: 2.5rem;
   height: 2.5rem;
@@ -751,7 +751,10 @@
    contained mark instead — no drop shadow, which was the part that made
    it look like a photo pasted onto the page rather than built into it. */
 .si-scope-shopkeeper header {
-  padding: 1rem 1rem 0;
+  /* The artwork's rounded top edge sat under the clock in the app: the 1rem
+     frame is measured from below the status bar, not from the top of the
+     glass. */
+  padding: calc(1rem + var(--vd-safe-top)) 1rem 0;
 }
 
 .si-hero-img-shopkeeper {
@@ -1491,10 +1494,28 @@
    These are inert without `viewport-fit=cover` in index.html — env() resolves
    to 0 under the default `viewport-fit=auto`. The two ship together. */
 
+/* The two insets every pad below reads, defined once.
+
+   env() is the browser's own answer, and is right in a browser tab, an
+   installed PWA and Android WebView 140+. It is NOT right in the Android app on
+   an older WebView: there the page is drawn behind the status bar but env()
+   answers 0, so a header sat under the clock. MainActivity therefore measures
+   the bars natively and writes them to --safe-area-inset-* on <html> (the names
+   Capacitor's own SystemBars plugin uses), and max() takes whichever knows.
+   Where both know they agree, so nothing is padded twice; in a plain browser the
+   custom property is unset and falls back to 0.
+
+   Use var(--vd-safe-top) / var(--vd-safe-bottom), never env() directly — an
+   env() written straight into a component is the older-WebView bug again. */
+:root {
+  --vd-safe-top: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px));
+  --vd-safe-bottom: max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px));
+}
+
 /* Bottom bars: clears the home indicator. Base 0.625rem = the py-2.5 the nav
    bars already carried. */
 .pb-safe {
-  padding-bottom: calc(0.625rem + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(0.625rem + var(--vd-safe-bottom));
 }
 
 /* Top bars: clears the status bar / notch.
@@ -1504,20 +1525,24 @@
    padding on an ancestor does not move it — the bar would scroll back up under
    the clock. Padding it here keeps its own background painted all the way into
    the inset, which is what makes the status bar look like part of the app. */
+/* The inset alone, for a bar whose own spacing sits on an inner row. */
+.pt-safe {
+  padding-top: var(--vd-safe-top);
+}
 .pt-safe-3 {
-  padding-top: calc(0.75rem + env(safe-area-inset-top, 0px));
+  padding-top: calc(0.75rem + var(--vd-safe-top));
 }
 .pt-safe-3\.5 {
-  padding-top: calc(0.875rem + env(safe-area-inset-top, 0px));
+  padding-top: calc(0.875rem + var(--vd-safe-top));
 }
 .pt-safe-4 {
-  padding-top: calc(1rem + env(safe-area-inset-top, 0px));
+  padding-top: calc(1rem + var(--vd-safe-top));
 }
 .pt-safe-5 {
-  padding-top: calc(1.25rem + env(safe-area-inset-top, 0px));
+  padding-top: calc(1.25rem + var(--vd-safe-top));
 }
 .pt-safe-6 {
-  padding-top: calc(1.5rem + env(safe-area-inset-top, 0px));
+  padding-top: calc(1.5rem + var(--vd-safe-top));
 }
 
 /* ── Splash screen ───────────────────────────────────────────────────────────

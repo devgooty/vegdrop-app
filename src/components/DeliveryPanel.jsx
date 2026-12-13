@@ -312,7 +312,7 @@ export default function DeliveryPanel({ user, orders, onVerifyPickup, onVerifyDe
         )}
       </header>
 
-      <main className="flex-1 px-4 pt-4 overflow-y-auto pb-[calc(5.75rem+env(safe-area-inset-bottom,0px))]">
+      <main className="flex-1 px-4 pt-4 overflow-y-auto pb-[calc(5.75rem+var(--vd-safe-bottom))]">
         {activeTab === 'home' && (
           <HomeTab
             user={user}
@@ -364,7 +364,7 @@ export default function DeliveryPanel({ user, orders, onVerifyPickup, onVerifyDe
       </main>
 
       <nav className="fixed bottom-0 left-0 right-0 max-w-md mx-auto z-40 pointer-events-none">
-        <div className="px-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))]">
+        <div className="px-4 pb-[calc(1rem+var(--vd-safe-bottom))]">
           <div className="pointer-events-auto bg-[#FAF7F2]/95 backdrop-blur-md border border-[#DCD5C6] rounded-full flex items-center justify-around w-full py-1.5 px-1.5 shadow-[0_8px_24px_rgba(0,0,0,0.14)]">
             <NavButton icon={Home} label={t('nav.home')} isActive={activeTab === 'home'} onClick={() => setActiveTab('home')} />
             <NavButton icon={PackageCheck} label={t('nav.orders')} isActive={activeTab === 'orders'} onClick={() => setActiveTab('orders')} />

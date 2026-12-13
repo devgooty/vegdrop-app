@@ -304,7 +304,7 @@ const VoiceListSession = forwardRef(function VoiceListSession(
         ))}
       </ol>
 
-      <div className="shrink-0 px-5 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] border-t border-slate-100">
+      <div className="shrink-0 px-5 pt-3 pb-[calc(1rem+var(--vd-safe-bottom))] border-t border-slate-100">
         <button
           type="button"
           onClick={finish}

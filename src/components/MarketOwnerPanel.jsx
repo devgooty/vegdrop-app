@@ -286,7 +286,7 @@ export default function MarketOwnerPanel({ onExit }) {
 
   if (markets.length === 0) {
     return (
-      <div className="p-6 pb-20 min-h-screen bg-amber-50/40">
+      <div className="p-6 pt-safe-6 pb-20 min-h-screen bg-amber-50/40">
         {onExit && <ExitBar onExit={onExit} />}
         <div className="bg-white rounded-2xl p-6 border border-gray-200 text-center space-y-3 mt-3">
           <Building2 className="w-8 h-8 text-gray-300 mx-auto" />
@@ -322,7 +322,7 @@ export default function MarketOwnerPanel({ onExit }) {
   }
 
   return (
-    <div className="p-4 space-y-4 pb-24 bg-amber-50/40 min-h-screen">
+    <div className="p-4 pt-safe-4 space-y-4 pb-24 bg-amber-50/40 min-h-screen">
       {onExit && <ExitBar onExit={onExit} />}
 
       <MarketHeader

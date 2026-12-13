@@ -377,7 +377,7 @@ export default function MapLocationPicker({ onClose, onConfirm, reverseGeocodeGP
     <div className="fixed inset-0 bg-[#FFFDF9] z-[1000] flex flex-col animate-fade-in h-[100dvh] w-full">
 
       {/* FLOATING BACK BUTTON */}
-      <div className="absolute top-[calc(1.5rem+env(safe-area-inset-top,0px))] left-4 right-4 z-[500] flex items-start gap-2">
+      <div className="absolute top-[calc(1.5rem+var(--vd-safe-top))] left-4 right-4 z-[500] flex items-start gap-2">
         <button
           onClick={onClose}
           aria-label={t('common.back')}

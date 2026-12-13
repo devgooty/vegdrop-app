@@ -47,7 +47,7 @@ export default function VoiceAgentButton({ status, heard, said, silent, canUndo,
               : said || (busy && heard) || '';
 
   return (
-    <div className="fixed right-4 z-40 flex flex-col items-end gap-2 pointer-events-none" style={{ bottom: 'calc(5.5rem + env(safe-area-inset-bottom))' }}>
+    <div className="fixed right-4 z-40 flex flex-col items-end gap-2 pointer-events-none" style={{ bottom: 'calc(5.5rem + var(--vd-safe-bottom))' }}>
       {bubble && (
         <div className="pointer-events-auto max-w-[72vw] rounded-2xl bg-white/95 backdrop-blur border border-[#E8E2D6] shadow-lg px-3.5 py-2.5 text-[12.5px] font-semibold text-[#1F2937] leading-snug">
           {/* What it heard, quietly above what it answered: a wrong answer to a

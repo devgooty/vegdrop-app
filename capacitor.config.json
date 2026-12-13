@@ -13,7 +13,8 @@
   },
   "plugins": {
     "SystemBars": {
-      "style": "LIGHT"
+      "style": "LIGHT",
+      "insetsHandling": "disable"
     }
   },
   "android": {

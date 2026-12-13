@@ -286,7 +286,7 @@ export default function CustomerOrders({
   };
 
   return (
-    <div className="animate-fade-in pb-12 bg-[#F4F7F5] min-h-[calc(100dvh-4rem-env(safe-area-inset-bottom,0px))]">
+    <div className="animate-fade-in pb-12 bg-[#F4F7F5] min-h-[calc(100dvh-4rem-var(--vd-safe-bottom))]">
       {/* Fresh mint wash + leaf-green ink — the sign-in palette, not cream or forest. */}
       <div className="bg-gradient-to-b from-[#E7F6EE] to-[#F4F7F5] pt-safe-6 pb-4 px-4 sticky top-0 z-20">
         <div className="flex items-center gap-3 mb-4">

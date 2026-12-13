@@ -80,7 +80,7 @@ function KycGateBanner({ kyc, onOpenKyc }) {
   );
 }
 
-export default function ShopkeeperPanel({ user, orders, shopProfile = null, products, setProducts, categories = [], onAddProduct, onEditProduct, onRemoveProduct, onSetStock, onJoinMarket, onUpdateOrderStatus, onOrderAccepted, onLogout, onSyncOrders, kyc = null, onOpenKyc, onUserUpdated }) {
+export default function ShopkeeperPanel({ user, orders, shopProfile = null, products, setProducts, categories = [], onAddProduct, onEditProduct, onRemoveProduct, onSetStock, onJoinMarket, topBanner = null, onUpdateOrderStatus, onOrderAccepted, onLogout, onSyncOrders, kyc = null, onOpenKyc, onUserUpdated }) {
   const { t } = useLanguage();
 
   // UX gate only. Every catalog write is authorized again by the API.
@@ -976,7 +976,16 @@ export default function ShopkeeperPanel({ user, orders, shopProfile = null, prod
         categories.find((c) => Number(c.id) === Number(productForm.categoryId))?.title || '';
 
       return (
-        <div className={`animate-fade-in pb-32 ${fromCatalog ? 'px-4 pt-4 bg-[#F8F5EF] min-h-[70vh]' : 'space-y-4 p-4'}`}>
+        <div className={`animate-fade-in pb-32 ${
+          // Add-from-catalog and custom add hide the panel header, so this is the
+          // top of the screen and clears the status bar itself; edit keeps the
+          // header, which already has.
+          fromCatalog
+            ? 'px-4 pt-safe-4 bg-[#F8F5EF] min-h-[70vh]'
+            : activeScreen === 'add-product'
+              ? 'space-y-4 p-4 pt-safe-4'
+              : 'space-y-4 p-4'
+        }`}>
           <div className="flex items-center gap-3 mb-4">
             <button
               type="button"
@@ -1644,8 +1653,8 @@ export default function ShopkeeperPanel({ user, orders, shopProfile = null, prod
   );
 
   const renderInventory = () => (
-    <div className="space-y-6 pb-20 animate-fade-in absolute inset-0 bg-gray-50 z-50 p-4 overflow-y-auto">
-      <div className="flex items-center gap-3 mb-4 sticky top-0 bg-gray-50 py-2">
+    <div className="space-y-6 pb-20 animate-fade-in absolute inset-0 bg-gray-50 z-50 px-4 overflow-y-auto">
+      <div className="flex items-center gap-3 mb-4 sticky top-0 bg-gray-50 pt-safe-6 pb-2">
         <button onClick={() => setActiveScreen('list')} className="p-2 rounded-full bg-gray-200"><ArrowLeft className="w-5 h-5" /></button>
         <h2 className="font-black text-xl text-gray-900">Inventory Status</h2>
       </div>
@@ -1684,8 +1693,8 @@ export default function ShopkeeperPanel({ user, orders, shopProfile = null, prod
 
 
   const renderBusinessHours = () => (
-    <div className="space-y-6 pb-20 animate-fade-in absolute inset-0 bg-gray-50 z-50 p-4 overflow-y-auto">
-      <div className="flex items-center justify-between mb-4 sticky top-0 bg-gray-50 py-2 z-10">
+    <div className="space-y-6 pb-20 animate-fade-in absolute inset-0 bg-gray-50 z-50 px-4 overflow-y-auto">
+      <div className="flex items-center justify-between mb-4 sticky top-0 bg-gray-50 pt-safe-6 pb-2 z-10">
         <div className="flex items-center gap-3">
           <button onClick={() => setActiveScreen('list')} className="p-2 rounded-full bg-gray-200 hover:bg-gray-300 transition-colors">
             <ArrowLeft className="w-5 h-5 text-gray-700" />
@@ -1784,9 +1793,9 @@ export default function ShopkeeperPanel({ user, orders, shopProfile = null, prod
     const chip = STATUS_CHIP[kycStatus] || STATUS_CHIP.missing;
 
     return (
-      <div className="space-y-4 pb-20 animate-fade-in absolute inset-0 bg-gray-50 z-50 p-4 overflow-y-auto">
+      <div className="space-y-4 pb-20 animate-fade-in absolute inset-0 bg-gray-50 z-50 px-4 overflow-y-auto">
         {/* Header */}
-        <div className="flex items-center gap-3 sticky top-0 bg-gray-50 py-2 z-10">
+        <div className="flex items-center gap-3 sticky top-0 bg-gray-50 pt-safe-6 pb-2 z-10">
           <button onClick={() => { setActiveScreen('list'); setEarningsError(''); }} className="p-2 rounded-full bg-gray-200 hover:bg-gray-300 transition-colors">
             <ArrowLeft className="w-5 h-5 text-gray-700" />
           </button>
@@ -1961,7 +1970,7 @@ export default function ShopkeeperPanel({ user, orders, shopProfile = null, prod
           activeScreen === 'add-from-catalog' ||
           activeScreen === 'add-product')
       ) && (
-      <header className="bg-white px-5 py-3 border-b border-gray-100 shadow-sm sticky top-0 z-40 flex items-center justify-between">
+      <header className="bg-white px-5 pt-safe-3 pb-3 border-b border-gray-100 shadow-sm sticky top-0 z-40 flex items-center justify-between">
         <div className="min-w-0">
           <h1 className="font-black text-lg text-gray-900 tracking-tight truncate">
             {activeTab === 'dashboard' && 'Shopkeeper Dashboard'}
@@ -1992,6 +2001,17 @@ export default function ShopkeeperPanel({ user, orders, shopProfile = null, prod
         )}
       </header>
       )}
+
+      {/* Under the header, not above it: the header is what pads for the status
+          bar, so anything placed above it sat under the clock and pushed the
+          header's own inset padding down into the middle of the screen. Hidden
+          with the header on the catalog screens, which own the whole frame. */}
+      {topBanner && !(
+        activeTab === 'products' &&
+        (activeScreen === 'search-catalog' ||
+          activeScreen === 'add-from-catalog' ||
+          activeScreen === 'add-product')
+      ) && topBanner}
 
       {/* Main Content Area */}
       <main

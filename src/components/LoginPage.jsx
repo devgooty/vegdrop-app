@@ -549,7 +549,7 @@ export default function LoginPage({ onLogin, onClose, appType = 'customer', stor
           type="button"
           onClick={onClose}
           aria-label={t('common.back')}
-          className="absolute left-3 top-[calc(0.75rem+env(safe-area-inset-top,0px))] z-20 w-10 h-10 rounded-full bg-white/90 border border-gray-200 shadow-sm flex items-center justify-center text-[#1B4D3E] cursor-pointer active:scale-95"
+          className="absolute left-3 top-[calc(0.75rem+var(--vd-safe-top))] z-20 w-10 h-10 rounded-full bg-white/90 border border-gray-200 shadow-sm flex items-center justify-center text-[#1B4D3E] cursor-pointer active:scale-95"
         >
           <ArrowLeft className="w-5 h-5" />
         </button>

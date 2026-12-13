@@ -73,7 +73,7 @@ export default function CatalogBrowseScreen({
 
   return (
     <div className="animate-fade-in min-h-[70vh] bg-[#F8F5EF]">
-      <div className="sticky top-0 z-20 bg-[#F8F5EF]/95 backdrop-blur-md border-b border-[#E5DFD1] px-4 pt-3 pb-3 space-y-3">
+      <div className="sticky top-0 z-20 bg-[#F8F5EF]/95 backdrop-blur-md border-b border-[#E5DFD1] px-4 pt-safe-3 pb-3 space-y-3">
         <div className="flex items-center gap-3">
           <button
             type="button"

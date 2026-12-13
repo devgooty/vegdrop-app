@@ -655,7 +655,7 @@ export default function CartModal({ isOpen, onClose, cartItems, onUpdateQuantity
       */}
       <div
         aria-hidden="true"
-        className="shrink-0 h-[calc(4.25rem+env(safe-area-inset-bottom,0px))]"
+        className="shrink-0 h-[calc(4.25rem+var(--vd-safe-bottom))]"
         style={{ backgroundColor: SHEET_BG }}
       />
     </div>

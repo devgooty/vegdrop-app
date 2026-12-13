@@ -568,17 +568,19 @@ export default function ShopkeeperApp() {
   return (
     <>
       {/*
-        The location banner stays above every tab: without a pin the shop is not
-        findable at all, so it is worth the space everywhere. The join-a-market
+        The location banner stays on every tab: without a pin the shop is not
+        findable at all, so it is worth the space everywhere. It renders under
+        the panel's header (`topBanner`) because the header is what clears the
+        status bar. The join-a-market
         invitation was a bar of the same weight on every tab too — above the
         product list, the order list, the bank form — for something that is an
         occasional choice, not a problem. It is now a card on Home only
         (`onJoinMarket`), and still waits until there is a pin.
       */}
-      {needsShopLocation && (
-        <ShopLocationBanner shop={shopProfile} onSaved={handleShopLocationSaved} />
-      )}
       <ShopkeeperPanel
+        topBanner={needsShopLocation ? (
+          <ShopLocationBanner shop={shopProfile} onSaved={handleShopLocationSaved} />
+        ) : null}
         user={user}
         orders={orders}
         shopProfile={shopProfile}

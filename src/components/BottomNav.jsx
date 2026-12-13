@@ -125,7 +125,7 @@ export default function BottomNav({ activeTab, setActiveTab, cartCount, onOpenCa
     // border of its own, so it never draws a bar across the full width behind
     // the floating pill.
     <nav className="fixed bottom-0 left-0 right-0 max-w-md mx-auto z-30 pointer-events-none">
-      <div className="px-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))]">
+      <div className="px-4 pb-[calc(1rem+var(--vd-safe-bottom))]">
         {/*
           Translated out rather than unmounted, with opacity alongside it.
 
@@ -240,7 +240,7 @@ export default function BottomNav({ activeTab, setActiveTab, cartCount, onOpenCa
         aria-hidden={!collapsed}
         tabIndex={collapsed ? 0 : -1}
         aria-label={t('nav.cart')}
-        className={`absolute right-4 bottom-[calc(1rem+env(safe-area-inset-bottom,0px))] w-14 h-14 rounded-full bg-[#1B4D3E] text-white flex items-center justify-center shadow-[0_8px_24px_rgba(0,0,0,0.22)] transition-all duration-300 ease-out active:scale-90 cursor-pointer ${
+        className={`absolute right-4 bottom-[calc(1rem+var(--vd-safe-bottom))] w-14 h-14 rounded-full bg-[#1B4D3E] text-white flex items-center justify-center shadow-[0_8px_24px_rgba(0,0,0,0.22)] transition-all duration-300 ease-out active:scale-90 cursor-pointer ${
           collapsed
             ? 'pointer-events-auto scale-100 opacity-100'
             : 'pointer-events-none scale-0 opacity-0'
