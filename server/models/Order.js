@@ -183,6 +183,26 @@ const orderSchema = new mongoose.Schema(
      * Bytes on Cloudinary; optional. Customers may view the URL; only the
      * delivery role may write it.
      */
+    /**
+     * The customer's rating of a delivered order, given once.
+     *
+     * Absent until rated. Written by one conditional update that requires it to
+     * still be absent, so a double tap cannot rate twice or overwrite. Each
+     * product in the order gets the stars added to its own counters — see
+     * Product.rating.
+     */
+    rating: {
+      type: new mongoose.Schema(
+        {
+          stars: { type: Number, required: true, min: 1, max: 5 },
+          comment: { type: String, default: '', maxlength: 500 },
+          at: { type: Date, required: true },
+        },
+        { _id: false }
+      ),
+      default: undefined,
+    },
+
     deliveryProof: {
       url: { type: String, default: null, maxlength: 2000 },
       publicId: { type: String, default: null, maxlength: 500 },

@@ -39,6 +39,26 @@ const mongoose = require('mongoose');
  *    counts pending and approved rows — but it cannot be built while the old
  *    one is present, because the keys match and the options do not.
  */
+/**
+ * Zero the invented product ratings.
+ *
+ * `utils/seed.js` used to give every catalog product a made-up rating and
+ * review count, and the live catalog was seeded from it — so customers were
+ * shown "4.8 (128 reviews)" that no customer ever gave. Real ratings now come
+ * only from delivered orders (POST /orders/:id/rating), counted in
+ * `ratingSum`/`ratingCount`. A row without `ratingCount` predates that, so
+ * every number on it is the seed's; it is zeroed. Idempotent: once the field
+ * exists the row is never matched again, and real ratings are never touched.
+ */
+async function migrateFakeProductRatings() {
+  const Product = require('../models/Product');
+  const result = await Product.collection.updateMany(
+    { ratingCount: { $exists: false } },
+    { $set: { rating: 0, reviews: 0, ratingSum: 0, ratingCount: 0 } }
+  );
+  return { cleared: result.modifiedCount || 0 };
+}
+
 async function migrateStallApproval() {
   const Stall = mongoose.models.Stall;
   if (!Stall) return { backfilled: 0, droppedIndexes: [] };
@@ -679,6 +699,16 @@ async function runMigrations() {
     ok = false;
   }
 
+  try {
+    const { cleared } = await migrateFakeProductRatings();
+    if (cleared > 0) {
+      console.info(`[db] migration: removed invented ratings from ${cleared} product(s) — stars now come from real orders only`);
+    }
+  } catch (err) {
+    console.error(`[db] migration (fake product ratings) failed: ${err?.message}`);
+    ok = false;
+  }
+
   console.info(`[db] migrations ready (${Date.now() - started}ms)`);
   return { ok };
 }
@@ -686,6 +716,7 @@ async function runMigrations() {
 module.exports = {
   runMigrations,
   migrateDroppedPickupCode,
+  migrateFakeProductRatings,
   migrateStallApproval,
   migrateRiderApproval,
   migrateUserContactIndexes,

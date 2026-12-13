@@ -333,6 +333,68 @@ router.get(
 );
 
 /**
+ * Rate a delivered order — once, by the customer who received it.
+ *
+ * One conditional update: own order, Delivered, and not yet rated. A double tap
+ * or a replay finds nothing to update and is told so rather than rating twice.
+ * The stars are then added to each product's counters with an aggregation-
+ * pipeline update, so `rating` is recomputed from the stored sum and count in
+ * the same write and can never drift from them. These are the ONLY numbers
+ * behind the stars customers see — see Product.rating.
+ */
+router.post(
+  '/:id/rating',
+  requireAuth,
+  requireRole('customer'),
+  validate({
+    params: z.object({ id: fields.objectId }).strict(),
+    body: z
+      .object({
+        stars: z.number().int().min(1).max(5),
+        comment: z.string().trim().max(500).optional(),
+      })
+      .strict(),
+  }),
+  async (req, res) => {
+    const { id } = req.valid.params;
+    const { stars, comment = '' } = req.valid.body;
+
+    const order = await Order.findOneAndUpdate(
+      { _id: id, customer: req.user._id, status: 'Delivered', 'rating.stars': { $exists: false } },
+      { $set: { rating: { stars, comment, at: new Date() } } },
+      { new: true }
+    );
+
+    if (!order) {
+      const existing = await Order.findOne({ _id: id, customer: req.user._id }).select('status rating').lean();
+      if (!existing) throw new ApiError(404, 'Order not found.', 'NOT_FOUND');
+      if (existing.rating?.stars) throw new ApiError(409, 'You already rated this order.', 'ALREADY_RATED');
+      throw new ApiError(409, 'You can rate an order once it is delivered.', 'NOT_DELIVERED');
+    }
+
+    const productIds = [...new Set(order.items.map((item) => String(item.product)))];
+    if (productIds.length > 0) {
+      await Product.updateMany({ _id: { $in: productIds } }, [
+        {
+          $set: {
+            ratingSum: { $add: [{ $ifNull: ['$ratingSum', 0] }, stars] },
+            ratingCount: { $add: [{ $ifNull: ['$ratingCount', 0] }, 1] },
+          },
+        },
+        {
+          $set: {
+            rating: { $round: [{ $divide: ['$ratingSum', '$ratingCount'] }, 1] },
+            reviews: '$ratingCount',
+          },
+        },
+      ], { updatePipeline: true });
+    }
+
+    return res.json({ data: { rating: order.rating } });
+  }
+);
+
+/**
  * Create an order.
  *
  * The client sends only product ids and quantities. Every price, line total, fee

@@ -230,16 +230,19 @@ export default function ProductDetailView({
             </div>
           )}
 
-          {/* Rating Badge */}
+          {/* Rating Badge — only real ratings from delivered orders; a
+              product nobody has rated yet shows none (see Product.rating). */}
+          {product.reviews > 0 && (
           <div className="flex items-center gap-2 pt-2 border-t border-[#EFEBE0]">
             <div className="bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-lg flex items-center gap-1 text-xs font-bold text-amber-800">
               <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
               <span>{product.rating}</span>
             </div>
             <span className="text-xs text-[#7A7060] font-medium">
-              {t('product.reviews', { count: product.reviews || 120 })}
+              {t('product.reviews', { count: product.reviews })}
             </span>
           </div>
+          )}
         </div>
 
         {/* 4. Farm Quality Assurances */}

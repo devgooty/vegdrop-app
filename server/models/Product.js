@@ -90,8 +90,23 @@ const productSchema = new mongoose.Schema(
       },
     },
 
+    /**
+     * Star rating — from customers who received an order with this product in
+     * it, and from nothing else.
+     *
+     * `rating` and `reviews` are what the screens read; `ratingSum` and
+     * `ratingCount` are what they are computed from, in the same update that
+     * records an order rating (POST /orders/:id/rating). The seed used to
+     * write invented numbers here ("4.8, 128 reviews") that the live catalog
+     * showed to customers as if people had said them — fabricated reviews,
+     * which India's e-commerce consumer rules prohibit.
+     * `migrateFakeProductRatings` zeroes every row that predates the real
+     * counters, and a product nobody has rated shows no stars at all.
+     */
     rating: { type: Number, default: 0, min: 0, max: 5 },
     reviews: { type: Number, default: 0, min: 0 },
+    ratingSum: { type: Number, default: 0, min: 0 },
+    ratingCount: { type: Number, default: 0, min: 0 },
     image: { type: String, default: '', maxlength: 2000 },
     isOrganic: { type: Boolean, default: false },
 

@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { setScheduleStatus, cancelSchedule, describeRecurrence } from '../services/schedules';
 import { isFeatureEnabled } from '../services/apiClient';
-import { Package, Clock, IndianRupee, MapPin, ArrowRight, ShoppingBag, CalendarRange, RotateCw, PauseCircle, PlayCircle, Trash2, CalendarDays, CalendarClock, Calendar as CalendarIcon, ChevronRight, Navigation, X, AlertTriangle, Lock } from 'lucide-react';
+import { Package, Clock, IndianRupee, MapPin, ArrowRight, ShoppingBag, CalendarRange, RotateCw, RotateCcw, PauseCircle, PlayCircle, Trash2, CalendarDays, CalendarClock, Calendar as CalendarIcon, ChevronRight, Navigation, X, AlertTriangle, Lock } from 'lucide-react';
+import OrderRating from './OrderRating';
 import { useLanguage } from '../i18n/LanguageContext';
 import { useBackLayer } from '../hooks/useBackLayer';
 import { dateLocale } from '../i18n/catalog';
@@ -90,6 +91,12 @@ export default function CustomerOrders({
    */
   onAcceptPartial,
   onRetryPartial,
+  /**
+   * "Order again": puts a finished order's items back in the cart at TODAY's
+   * prices from the sheet on screen. Never places anything — the customer
+   * still sees the cart and checks out. See handleReorder in App.jsx.
+   */
+  onReorder,
 }) {
   const { t, language } = useLanguage();
   /**
@@ -401,6 +408,18 @@ export default function CustomerOrders({
                     <MapPin className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
                     <p className="line-clamp-2 leading-tight">{order.deliveryAddress || order.address}</p>
                   </div>
+
+                  {order.status === 'Delivered' && <OrderRating order={order} />}
+
+                  {onReorder && ['Delivered', 'Cancelled'].includes(order.status) && order.items?.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => onReorder(order)}
+                      className="mt-3 w-full flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white text-[13px] font-black py-2.5 rounded-xl active:scale-[0.98] transition"
+                    >
+                      <RotateCcw className="w-4 h-4" /> {t('orders.reorder')}
+                    </button>
+                  )}
 
                   {/*
                     Market orders: say what is actually happening, and offer

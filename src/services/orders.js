@@ -36,6 +36,8 @@ export function toUiOrder(order) {
   return {
     id: order.orderNumber || order.id,
     serverId: order.id,
+    /** `{ stars, comment, at }` once the customer has rated it; null before. */
+    rating: order.rating?.stars ? order.rating : null,
     customerName: order.customerName,
     phone: order.phone,
     address: order.address,
@@ -262,6 +264,16 @@ export async function createOrder({ items, address, paymentMethod, marketId, sho
  *
  * @throws {ApiRequestError} 409 ORDER_LOCKED
  */
+/**
+ * Rate a delivered order, once. The server refuses a second rating
+ * (`ALREADY_RATED`) and an undelivered order (`NOT_DELIVERED`).
+ */
+export async function rateOrder(orderId, stars, comment = '') {
+  const body = comment.trim() ? { stars, comment: comment.trim() } : { stars };
+  const result = await api.post(`/orders/${orderId}/rating`, body);
+  return result.data.rating;
+}
+
 export async function cancelOrder(orderId) {
   const result = await api.patch(`/orders/${orderId}/status`, { status: 'Cancelled' });
   return toUiOrder(result.data);

@@ -2355,6 +2355,33 @@ export default function App() {
     else setIsCartOpen(true);
   }, [shoppingMode]);
 
+  /**
+   * "Order again" from a finished order.
+   *
+   * The same door as the cooking assistant's add — `handleAssistantAddToCart`
+   * — so a reorder resolves each line against the sheet on screen and takes
+   * TODAY's price from it, never the old order's. Charging last month's price
+   * would be the "shows one price and charges another" failure in reverse.
+   * Order lines are already in seller packs (checkout sent quantity × units),
+   * which is exactly the unit that handler counts in. Nothing is placed: the
+   * cart opens and the customer checks out as usual.
+   */
+  const handleReorder = useCallback((order) => {
+    const { added, missing } = handleAssistantAddToCart(
+      (order?.items || []).map((item) => ({ productId: item.id, name: item.name, quantity: item.quantity }))
+    );
+    if (added.length === 0) {
+      toast.error(t('toast.reorderNone'));
+      return;
+    }
+    if (missing.length > 0) {
+      toast.warning(t('toast.reorderSome', { count: added.length, missing: missing.filter(Boolean).join(', ') }));
+    } else {
+      toast.success(t('toast.reorderAdded', { count: added.length }));
+    }
+    openActiveCart();
+  }, [handleAssistantAddToCart, openActiveCart, toast, t]);
+
   const voiceActions = useMemo(
     () => ({
       /** @returns {boolean} whether this app has such a screen at all. */
@@ -2928,6 +2955,7 @@ export default function App() {
                   onCancelOrder={handleCancelOrder}
                   onAcceptPartial={handleAcceptPartial}
                   onRetryPartial={handleRetryPartial}
+                  onReorder={handleReorder}
                 />
               ) : activeTab === 'assistant' ? (
                 <CookingAssistant

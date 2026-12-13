@@ -180,10 +180,12 @@ function ProductCard({
             </span>
           )}
           
+          {item.reviews > 0 && (
           <div className="absolute bottom-1.5 right-1.5 bg-[#FFFDF9]/95 px-1.5 py-0.5 rounded-md text-[11.5px] font-bold text-[#2D2A26] flex items-center gap-0.5 border border-[#E0D9C8] shadow-xs">
             <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
             <span>{item.rating}</span>
           </div>
+          )}
         </div>
 
         <div>
