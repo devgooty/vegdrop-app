@@ -80,7 +80,7 @@ function KycGateBanner({ kyc, onOpenKyc }) {
   );
 }
 
-export default function ShopkeeperPanel({ user, orders, shopProfile = null, products, setProducts, categories = [], onAddProduct, onEditProduct, onUpdateOrderStatus, onOrderAccepted, onLogout, onSyncOrders, kyc = null, onOpenKyc, onUserUpdated }) {
+export default function ShopkeeperPanel({ user, orders, shopProfile = null, products, setProducts, categories = [], onAddProduct, onEditProduct, onUpdateOrderStatus, onOrderAccepted, onLogout, onSyncOrders, kyc = null, onOpenKyc, onUserUpdated, onShopProfileSaved }) {
   const { t } = useLanguage();
 
   // UX gate only. Every catalog write is authorized again by the API.
@@ -195,6 +195,23 @@ export default function ShopkeeperPanel({ user, orders, shopProfile = null, prod
        * deleted here the same way the bank details were.
        */
       localStorage.removeItem('vegdrop_shopkeeper_profile');
+      /**
+       * And now the per-account copies too (`…_profile_<phone>`, and the
+       * `…_profile_default` written when no phone was known). Nothing reads
+       * them any more — the profile modal edits `shop.name`/`shop.address` on
+       * the server (see the comment on `profileForm` below) — so what is left
+       * is a shopkeeper's phone and address sitting in a shared browser with
+       * no screen that can show or remove it. Same reasoning as the bank copy.
+       *
+       * Collected first, then removed: deleting while walking by index shifts
+       * every later key down one and skips it.
+       */
+      const stale = [];
+      for (let i = 0; i < localStorage.length; i += 1) {
+        const key = localStorage.key(i);
+        if (key && key.startsWith('vegdrop_shopkeeper_profile_')) stale.push(key);
+      }
+      stale.forEach((key) => localStorage.removeItem(key));
     } catch {
       /* Private mode or a full quota — nothing was readable there anyway. */
     }
@@ -235,36 +252,96 @@ export default function ShopkeeperPanel({ user, orders, shopProfile = null, prod
       setWithdrawing(false);
     }
   };
-  const [profileData, setProfileData] = useState(() => {
-    try {
-      // Keyed by account, and ONLY the keyed copy is read — the unkeyed
-      // fallback this used to take handed one shopkeeper's profile to the next
-      // account on the same device (see the cleanup effect above).
-      const savedKey = `vegdrop_shopkeeper_profile_${user?.phone || 'default'}`;
-      const saved = localStorage.getItem(savedKey);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed) return parsed;
-      }
-    } catch (e) {}
-    
-    const userShopNo = user?.shopNo || '';
-    const hasShopNo = Boolean(userShopNo && userShopNo.trim().length > 0);
-    return {
-      shopName: user?.shopName || user?.name || '',
-      shopNo: userShopNo,
-      isShopNoLocked: hasShopNo,
-      phone: user?.phone || '',
-      address: user?.address || ''
-    };
-  });
+  /**
+   * The Edit Profile modal edits the shop's REAL name and address:
+   * `shop.name` / `shop.address` on the server, read from GET /shops/me
+   * (`shopProfile`) and written through PATCH /shops/me. Those are the same two
+   * fields ShopLocationBanner sets and the customer's shop card shows.
+   *
+   * It used to keep a private copy in localStorage under
+   * `vegdrop_shopkeeper_profile_<phone>`, beside a "Shop No" field, and send
+   * nothing anywhere. Three things were wrong with that:
+   *
+   * - It lived on one device. A new phone or a cleared browser showed the
+   *   profile as empty again, and the auto-open below re-prompted for it.
+   * - "Shop No is permanently locked" was a flag in that same storage, so
+   *   clearing site data unlocked it. A promise the server did not keep.
+   * - Its "Shop Address" was a second address, separate from `shop.address`,
+   *   and only `shop.address` was ever real.
+   *
+   * Shop No was removed rather than moved to the server, because nothing
+   * consumes it: not customers, not orders, not pickup, not KYC. A shopkeeper
+   * who trades at a market never reaches this panel (ShopkeeperApp renders
+   * StallPanel), and their number already lives on `Stall.stallNumber` with its
+   * own check. For a shop on its own premises, a door number belongs in the
+   * address. And a set-once free-text field with no verification makes a typo
+   * permanent, with no way for the shopkeeper to correct it. If a licence or
+   * registration number is ever needed, it wants a verified field with a
+   * correction path — not this one restored.
+   *
+   * The form is seeded from the server each time it OPENS, not kept in sync
+   * while it is open, so a background refresh cannot overwrite what is being
+   * typed.
+   */
+  const [profileForm, setProfileForm] = useState({ name: '', address: '' });
+  const [profileSaving, setProfileSaving] = useState(false);
+  const [profileError, setProfileError] = useState('');
 
-  // Automatically prompt for Shop Name, Shop No, and Address if missing (e.g. login with new phone number)
-  useEffect(() => {
-    if (!profileData.shopNo || !profileData.shopName || profileData.shopName === 'Shopkeeper User' || profileData.shopName === '') {
-      setIsEditProfileOpen(true);
+  function openEditProfile() {
+    setProfileForm({
+      name: shopProfile?.name || '',
+      address: shopProfile?.address || '',
+    });
+    setProfileError('');
+    setIsEditProfileOpen(true);
+  }
+
+  async function handleSaveProfile(e) {
+    e.preventDefault();
+    if (profileSaving) return;
+
+    const name = profileForm.name.trim();
+    const address = profileForm.address.trim();
+    if (!name) {
+      setProfileError('Please enter your shop name.');
+      return;
     }
-  }, []);
+    /**
+     * PATCH /shops/me refuses an empty address (`fields.nonEmptyString`), so a
+     * cleared field cannot be sent. Leaving it out would keep the old address
+     * and report success — the shopkeeper would think they had removed it. Say
+     * so instead. An address that was never set may stay empty.
+     */
+    if (!address && shopProfile?.address) {
+      setProfileError('Shop address cannot be empty.');
+      return;
+    }
+
+    const patch = { name, ...(address ? { address } : {}) };
+    setProfileSaving(true);
+    setProfileError('');
+    try {
+      await updateMyShop(patch);
+      onShopProfileSaved?.(patch);
+      setIsEditProfileOpen(false);
+    } catch (err) {
+      setProfileError(err?.message || 'Could not save your shop profile. Please try again.');
+    } finally {
+      setProfileSaving(false);
+    }
+  }
+
+  /**
+   * There is no auto-opening "finish your profile" popup any more. It used to
+   * open on every mount where the localStorage copy had no Shop No, which is
+   * every new device. The prompt that a shop is not set up is now
+   * ShopLocationBanner in ShopkeeperApp: it asks for the same name and address
+   * (plus the pin), and it keys off the server (`!shopProfile.hasLocation`).
+   * `shop.name` can only be empty before that banner has been saved — PUT
+   * /shops/me/location always sets one — so a server-keyed popup here would only
+   * ever fire alongside the banner, asking the same question twice, on top of
+   * the KYC modal that also opens unprompted.
+   */
 
   /**
    * Changing the phone number, unlike the rest of this modal, is not a plain
@@ -322,8 +399,8 @@ export default function ShopkeeperPanel({ user, orders, shopProfile = null, prod
     try {
       const updatedUser = await verifyPhoneChange({ challengeId: phoneChallengeId, code: phoneCode });
       // The server is the source of truth for what the number actually became
-      // — never the value typed into the form, in case it was normalised.
-      setProfileData((prev) => ({ ...prev, phone: updatedUser.phone }));
+      // — never the value typed into the form, in case it was normalised. The
+      // number on screen is read from `user`, which this updates.
       onUserUpdated?.(updatedUser);
       resetPhoneChange();
     } catch (err) {
@@ -1441,7 +1518,7 @@ export default function ShopkeeperPanel({ user, orders, shopProfile = null, prod
     <div className="space-y-6 animate-fade-in pb-20">
       <div className="bg-white p-6 rounded-3xl shadow-sm border border-gray-100 text-center relative">
         <button 
-          onClick={() => setIsEditProfileOpen(true)}
+          onClick={openEditProfile}
           className="absolute top-4 right-4 flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 rounded-xl text-xs font-black transition-all active:scale-95 shadow-xs cursor-pointer"
           title="Edit Profile"
         >
@@ -1452,9 +1529,13 @@ export default function ShopkeeperPanel({ user, orders, shopProfile = null, prod
         <div className="w-24 h-24 bg-green-100 rounded-full flex items-center justify-center border-4 border-white shadow-lg mx-auto mb-4">
           <Store className="w-10 h-10 text-green-600" />
         </div>
-        <h2 className="text-2xl font-black text-gray-900">{profileData.shopName}</h2>
-        <p className="text-emerald-700 font-bold mb-1 text-sm">Shop No: {profileData.shopNo || 'Not Set'}</p>
-        <p className="text-xs text-gray-400 mb-4 font-mono">{profileData.phone}</p>
+        {/* Name and address are the server's shop.name / shop.address — what
+            customers see — not a copy kept on this device. */}
+        <h2 className="text-2xl font-black text-gray-900 break-words">{shopProfile?.name || user?.name || 'Your shop'}</h2>
+        <p className={`font-bold mb-1 text-sm break-words ${shopProfile?.address ? 'text-emerald-700' : 'text-gray-400'}`}>
+          {shopProfile?.address || 'No shop address yet'}
+        </p>
+        <p className="text-xs text-gray-400 mb-4 font-mono">{user?.phone}</p>
         {/* "Super Seller 🏆" stood here for every account unconditionally —
             there is no seller tier or rating in this system, so the badge
             awarded nothing and meant nothing. Delivered count is the standing
@@ -1883,74 +1964,24 @@ export default function ShopkeeperPanel({ user, orders, shopProfile = null, prod
               </div>
               <div>
                 <h3 className="font-extrabold text-gray-900 text-base">Edit Shopkeeper Profile</h3>
-                <p className="text-[12.5px] text-emerald-700 font-bold">Update store & license details</p>
+                <p className="text-[12.5px] text-emerald-700 font-bold">Your shop name and address, as customers see them</p>
               </div>
             </div>
 
             <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                const updated = {
-                  ...profileData,
-                  isShopNoLocked: Boolean(profileData.shopNo && profileData.shopNo.trim().length > 0)
-                };
-                setProfileData(updated);
-                try {
-                  // Per-account key only. The unkeyed copy that was also
-                  // written here is what bled this profile into other accounts
-                  // on the same device; the cleanup effect near the top of the
-                  // component deletes copies already stored.
-                  const savedKey = `vegdrop_shopkeeper_profile_${profileData.phone || user?.phone || 'default'}`;
-                  localStorage.setItem(savedKey, JSON.stringify(updated));
-                } catch(err) {}
-                setIsEditProfileOpen(false);
-              }}
+              onSubmit={handleSaveProfile}
               className="space-y-3 text-xs"
             >
               <div>
                 <label className="block font-bold text-gray-800 mb-1">Shop / Vendor Name</label>
                 <input
                   type="text"
-                  value={profileData.shopName}
-                  onChange={(e) => setProfileData({ ...profileData, shopName: e.target.value })}
+                  value={profileForm.name}
+                  onChange={(e) => setProfileForm((prev) => ({ ...prev, name: e.target.value }))}
+                  maxLength={160}
                   className="w-full bg-gray-50 border border-gray-300 rounded-xl px-3 py-2 text-xs font-semibold text-gray-900 focus:outline-none focus:border-emerald-600"
                   required
                 />
-              </div>
-
-              {/* Shop No (Once set, locked permanently) */}
-              <div>
-                <div className="flex items-center justify-between mb-1">
-                  <label className="font-bold text-gray-800">Shop No / ID</label>
-                  {profileData.isShopNoLocked && (
-                    <span className="text-[11.5px] text-amber-700 font-black flex items-center gap-1 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">
-                      <Lock className="w-3 h-3" /> Locked
-                    </span>
-                  )}
-                </div>
-                <div className="relative">
-                  <input
-                    type="text"
-                    value={profileData.shopNo}
-                    onChange={(e) => !profileData.isShopNoLocked && setProfileData({ ...profileData, shopNo: e.target.value })}
-                    disabled={profileData.isShopNoLocked}
-                    placeholder="Enter Shop Number"
-                    className={`w-full border rounded-xl px-3 py-2 text-xs font-semibold ${
-                      profileData.isShopNoLocked 
-                        ? 'bg-gray-100 border-gray-200 text-gray-500 cursor-not-allowed pr-9 font-mono' 
-                        : 'bg-gray-50 border-gray-300 text-gray-900 focus:outline-none focus:border-emerald-600'
-                    }`}
-                    required
-                  />
-                  {profileData.isShopNoLocked && (
-                    <Lock className="w-4 h-4 text-gray-400 absolute right-3 top-2.5 pointer-events-none" />
-                  )}
-                </div>
-                <p className="text-[11.5px] text-gray-400 mt-1">
-                  {profileData.isShopNoLocked 
-                    ? '🔒 Shop No is permanently locked and cannot be edited.' 
-                    : '⚡ Once you save your Shop No, it cannot be changed.'}
-                </p>
               </div>
 
               {/* Phone Number — locked to editing here, but changeable through
@@ -1970,7 +2001,7 @@ export default function ShopkeeperPanel({ user, orders, shopProfile = null, prod
                     <div className="relative">
                       <input
                         type="text"
-                        value={profileData.phone}
+                        value={user?.phone || ''}
                         disabled={true}
                         readOnly={true}
                         className="w-full bg-gray-100 border border-gray-200 rounded-xl px-3 py-2 text-xs font-semibold text-gray-500 cursor-not-allowed pr-9 font-mono"
@@ -2063,17 +2094,25 @@ export default function ShopkeeperPanel({ user, orders, shopProfile = null, prod
                 <label className="block font-bold text-gray-800 mb-1">Shop Address</label>
                 <textarea
                   rows={2}
-                  value={profileData.address}
-                  onChange={(e) => setProfileData({ ...profileData, address: e.target.value })}
+                  value={profileForm.address}
+                  onChange={(e) => setProfileForm((prev) => ({ ...prev, address: e.target.value }))}
+                  maxLength={500}
+                  placeholder="Shop number, street, landmark, area"
                   className="w-full bg-gray-50 border border-gray-300 rounded-xl px-3 py-2 text-xs font-semibold text-gray-900 focus:outline-none focus:border-emerald-600"
                 />
+                <p className="text-[11.5px] text-gray-400 mt-1">Customers see this on your shop card.</p>
               </div>
+
+              {profileError && (
+                <p className="text-[11.5px] text-red-600 font-semibold">{profileError}</p>
+              )}
 
               <button
                 type="submit"
-                className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-3 rounded-xl transition-all shadow-md text-xs cursor-pointer active:scale-95 mt-2"
+                disabled={profileSaving}
+                className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-3 rounded-xl transition-all shadow-md text-xs cursor-pointer active:scale-95 mt-2 disabled:opacity-60 disabled:cursor-not-allowed"
               >
-                Save Changes
+                {profileSaving ? 'Saving…' : 'Save Changes'}
               </button>
             </form>
           </div>

@@ -500,7 +500,16 @@ router.get('/me/nearby-rider', ...shopGate, async (req, res) => {
   return res.json({ data: nearest ? { distanceMeters: nearest.distanceMeters } : null });
 });
 
-/** Shutter switch, display details, and delivery range. */
+/**
+ * Shutter switch, display details, and delivery range.
+ *
+ * `name` and `address` here are what the shopkeeper's Edit Profile modal
+ * writes — the only shop name and address there are. That modal once kept its
+ * own copy in localStorage, with a "Shop No" field "locked" by a flag in the
+ * same storage; see the comment on `profileForm` in ShopkeeperPanel.jsx for why
+ * Shop No was dropped rather than added here. `.strict()` refuses it, so a
+ * client that still sends one is told 400 instead of being quietly ignored.
+ */
 router.patch(
   '/me',
   ...shopGate,

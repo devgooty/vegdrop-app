@@ -231,6 +231,17 @@ export default function ShopkeeperApp() {
     toast.success('Shop location saved. Customers nearby can find you now. 📍');
   }, [refreshShopProfile, toast]);
 
+  /**
+   * The profile modal in ShopkeeperPanel just wrote `shop.name`/`shop.address`.
+   * PATCH /shops/me answers `{ updated: true }` rather than the shop, so the
+   * saved values are merged in at once and then confirmed by a re-read — the
+   * profile card and the location banner must not go on showing the old ones.
+   */
+  const handleShopProfileSaved = useCallback((patch) => {
+    setShopProfile((prev) => (prev ? { ...prev, ...patch } : prev));
+    refreshShopProfile();
+  }, [refreshShopProfile]);
+
   const handleKycVerified = useCallback((updated) => {
     setKyc(updated);
     toast.success('Account verified! You can now update stock. ✅');
@@ -532,7 +543,14 @@ export default function ShopkeeperApp() {
   return (
     <>
       {needsShopLocation ? (
-        <ShopLocationBanner shop={shopProfile} onSaved={handleShopLocationSaved} />
+        <ShopLocationBanner
+          // The banner copies name and address into its own inputs when it
+          // mounts. Keyed on them so a save from the profile modal re-seeds it,
+          // rather than leaving blank fields that read as "not saved".
+          key={`${shopProfile.name}|${shopProfile.address}`}
+          shop={shopProfile}
+          onSaved={handleShopLocationSaved}
+        />
       ) : (
         <div className="bg-[#0B7A37] text-white px-4 py-3 flex items-center justify-between gap-3">
           <p className="text-xs font-medium leading-snug">
@@ -566,6 +584,7 @@ export default function ShopkeeperApp() {
         // ShopkeeperPanel. This is how that server response reaches the
         // session state everything else on screen reads from.
         onUserUpdated={setUser}
+        onShopProfileSaved={handleShopProfileSaved}
       />
 
       {isKycModalOpen && (
