@@ -22,7 +22,7 @@ describe('standalone customer demo', () => {
     expect(first.session().role).toBe('customer');
     expect(second.session().name).toBe('Demo Customer');
     expect(await balance(second)).toBe(before);
-    expect(await get(second, '/orders')).toHaveLength(1);
+    expect(await get(second, '/orders')).toHaveLength(3);
     const cancel = () => call(first, 'PATCH', '/orders/' + order.id + '/status', { status: 'Cancelled' });
     const attempts = await Promise.allSettled([cancel(), cancel()]);
     expect(attempts.filter(a => a.status === 'fulfilled')).toHaveLength(1);
@@ -39,6 +39,35 @@ describe('standalone customer demo', () => {
     await verify(store);
     await expect(verify(store)).rejects.toThrow();
     expect(await balance(store)).toBe(before + 2000);
+  });
+
+  test('sample phone verification is local, single-use and cannot create a login', async () => {
+    const store = createStore();
+    const phone = '0000000001';
+    const { challengeId } = await store.request('POST', '/auth/phone/start', { phone });
+    const verify = code => store.request('POST', '/auth/phone/verify', { challengeId, code });
+    await expect(verify('000000')).rejects.toThrow();
+    const result = await verify('123456');
+    expect(result.user.phone).toBe(phone);
+    expect(result.accessToken).toBeUndefined();
+    await expect(verify('123456')).rejects.toThrow();
+    expect(createStore().session().phone).not.toBe(phone);
+  });
+
+  test('sample delivery codes and partial orders can be exercised independently', async () => {
+    const store = createStore();
+    const [partial, delivery] = await get(store, '/orders');
+    const code = '/orders/' + delivery.id + '/delivery-code';
+    const original = await get(store, code);
+    const updated = await call(store, 'POST', code + '/reissue');
+    expect(updated.code).not.toBe(original.code);
+    expect(await get(store, code)).toEqual(updated);
+    const path = '/orders/' + partial.id + '/partial/';
+    const accepted = await call(store, 'POST', path + 'accept');
+    expect(accepted.items).toHaveLength(1);
+    expect(accepted.totalAmountPaise).toBe(partial.totalAmountPaise - partial.items[1].lineTotalPaise);
+    await expect(call(store, 'POST', path + 'retry')).rejects.toThrow();
+    expect((await call(createStore(), 'POST', path + 'retry')).fulfillment.status).toBe('sourcing');
   });
 
   test('no fallback to login, notifications or live APIs', async () => {

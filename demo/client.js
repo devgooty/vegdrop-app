@@ -63,6 +63,19 @@ export function createStore() {
   transactions[0].createdAt = past.createdAt;
   transactions[1].createdAt = new Date(Date.now() - 86401000).toISOString();
 
+  // Give reviewers the time-sensitive order states immediately, without a rider.
+  const example = () => place({ items: products.slice(0, 2).map(p => ({ productId: p.id, quantity: 1 })),
+    address: past.address, paymentMethod: 'cod' });
+  const delivery = example();
+  delivery.status = 'Out for Delivery';
+  delivery.createdAt = new Date(Date.now() - 1200000).toISOString();
+  let deliveryCode = 123456;
+  const partial = example();
+  partial.market = market.id;
+  partial.items[0].claim = { stall: 'sample-stall' };
+  partial.fulfillment = { status: 'partial_review', partialDeadline: new Date(Date.now() + 3600000).toISOString() };
+  let pendingPhone;
+
   function handle(method, url, body = {}) {
     const path = url.split('?')[0];
     const key = method + ' ' + path;
@@ -123,11 +136,42 @@ export function createStore() {
         proposal = null;
         return { ...placed, totalAmount: placed.totalAmountPaise / 100 };
       }
+      case 'POST /auth/phone/start':
+        pendingPhone = { id: 'local-' + next++, phone: body.phone };
+        return { challengeId: pendingPhone.id, destination: 'a simulated number (no message sent, use 123456)' };
+      case 'POST /auth/phone/verify':
+        if (!pendingPhone || body.challengeId !== pendingPhone.id || body.code !== '123456') {
+          throw new ApiRequestError('Use the demo code 123456.');
+        }
+        user.phone = pendingPhone.phone;
+        pendingPhone = null;
+        return { user };
       case 'POST /auth/logout':
       case 'POST /auth/logout-all':
         window.location.replace('/');
         return null;
       default: break;
+    }
+    if (key === 'GET /orders/' + delivery.id + '/delivery-code' ||
+        key === 'POST /orders/' + delivery.id + '/delivery-code/reissue') {
+      if (method === 'POST') deliveryCode = deliveryCode === 123456 ? 654321 : 123456;
+      return { code: String(deliveryCode), attemptsRemaining: 5 };
+    }
+    const partialUrl = 'POST /orders/' + partial.id + '/partial/';
+    if (key === partialUrl + 'accept' || key === partialUrl + 'retry') {
+      if (partial.fulfillment.status !== 'partial_review' || partial.status !== 'Pending') return unavailable();
+      if (path.endsWith('/accept')) {
+        const dropped = partial.items.pop();
+        partial.subtotalPaise -= dropped.lineTotalPaise;
+        partial.totalAmountPaise -= dropped.lineTotalPaise;
+        partial.fulfillment = { status: 'awaiting_rider', droppedItems: [dropped] };
+        partial.status = 'Preparing';
+      } else {
+        partial.marketName = 'Demo Market 2';
+        partial.items.forEach(item => { delete item.claim; });
+        partial.fulfillment = { status: 'sourcing', attempt: 2, sourcingDeadline: new Date(Date.now() + 300000).toISOString() };
+      }
+      return partial;
     }
     const [, resource, id, action] = path.split('/');
     if (resource === 'orders' && method === 'PATCH' && action === 'status' && body.status === 'Cancelled') {
@@ -138,6 +182,7 @@ export function createStore() {
         order.paymentStatus = 'refunded';
       }
       order.status = 'Cancelled';
+      if (order.fulfillment) order.fulfillment = { status: 'cancelled' };
       return order;
     }
     if (resource === 'schedules') {
@@ -154,7 +199,10 @@ export function createStore() {
   }
   return {
     session: () => ({ ...user }),
-    request: async (method, url, body) => ({ data: structuredClone(handle(method, url, body)) }),
+    request: async (method, url, body) => {
+      const result = structuredClone(handle(method, url, body));
+      return url.startsWith('/auth/phone/') ? result : { data: result };
+    },
   };
 }
 
@@ -163,7 +211,10 @@ export const refreshSession = async () => store.session();
 export const onSessionChange = () => () => {};
 export const isFeatureEnabled = key => key === 'scheduledOrders';
 export const clearSession = () => {};
-export const adoptSession = unavailable;
+// The sample store owns its profile. No token is ever issued or accepted.
+export const adoptSession = result => {
+  if (result?.user?.id !== 'sample-customer' || result.accessToken) unavailable();
+};
 export const setAccessToken = unavailable;
 export const api = {
   get: url => store.request('GET', url),

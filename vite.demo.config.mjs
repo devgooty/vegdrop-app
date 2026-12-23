@@ -21,7 +21,11 @@ export default defineConfig({
   publicDir: false,
   envDir: false,
   resolve: {
-    alias: [{ find: /^(?:\.\.?\/)+(?:services\/)?apiClient(?:\.js)?$/, replacement: here('./demo/client.js') }],
+    alias: [
+      { find: /^\.\/MapLocationPicker$/, replacement: here('./demo/SampleAddress.jsx') },
+      { find: /^\.\/(?:components\/)?ReverseOtpPanel$/, replacement: here('./demo/SampleVerification.jsx') },
+      { find: /^(?:\.\.?\/)+(?:services\/)?apiClient(?:\.js)?$/, replacement: here('./demo/client.js') },
+    ],
   },
   define: {
     'window.localStorage': 'globalThis.demoLocal',
