@@ -74,7 +74,7 @@ import {
   acceptPartialOrder, retryPartialOrder, sameOrdersOrPrevious,
 } from './services/orders';
 import { fetchWallet, topUpWallet } from './services/wallet';
-import { updateUser, deleteUser, setUserAvatar } from './services/users';
+import { updateUser, setUserAvatar } from './services/users';
 import { ApiRequestError, NetworkError } from './services/apiClient';
 import { RUPEES_PER_BATCH, TOKENS_PER_BATCH } from './services/rewards';
 
@@ -1024,33 +1024,6 @@ export default function App() {
     clearCart();
     setActiveTab('home');
     toast.success(t('toast.loggedOutEverywhere', { name }));
-  }, [user, clearCart, setActiveTab, toast, t]);
-
-  const handleDeleteAccount = useCallback(async () => {
-    if (!user) return;
-    const confirmDelete = window.confirm(t('toast.confirmDeleteAccount'));
-    if (!confirmDelete) return;
-
-    try {
-      await deleteUser(user.id);
-    } catch (err) {
-      // Self-service deletion is admin-gated server-side; surface the refusal
-      // rather than signing the user out as though it had succeeded.
-      toast.error(
-        t(
-          err instanceof ApiRequestError && err.status === 403
-            ? 'toast.deleteNeedsAdmin'
-            : 'toast.deleteFailed'
-        )
-      );
-      return;
-    }
-
-    await logout();
-    setUser(null);
-    clearCart();
-    setActiveTab('home');
-    toast.warning(t('toast.accountDeleted'));
   }, [user, clearCart, setActiveTab, toast, t]);
 
   /**
@@ -3561,27 +3534,15 @@ export default function App() {
                         </div>
                       )}
 
-                      {/* Deleting the account lives on Profile Details and
-                          nowhere else — one deliberate step away from the menu,
-                          because it is irreversible and it sat one mis-tap from
-                          it.
-
-                          Below the profile rather than above it, which is where
-                          it used to be. A destructive action above the rest of
-                          a screen is passed through by everyone on their way to
-                          something ordinary, and nothing that cannot be undone
-                          should sit in that path.
-
-                          Hidden while the edit form is open: that form's own
-                          Save/Cancel pair is what the eye is on. */}
+                      {/* Support verifies ownership before an administrator deletes the account. */}
                       {activeAccountView === 'profile' && !isEditingProfile && (
                         <div className="max-w-sm mx-auto text-left pt-5 relative z-10">
-                          <button
-                            onClick={handleDeleteAccount}
-                            className="w-full text-rose-600/80 hover:text-rose-700 text-xs sm:text-sm font-bold py-2 rounded-xl transition-colors cursor-pointer text-center hover:bg-rose-50/60"
+                          <a
+                            href="/data-deletion.html"
+                            className="block w-full text-rose-600/80 hover:text-rose-700 text-xs sm:text-sm font-bold py-2 rounded-xl transition-colors cursor-pointer text-center hover:bg-rose-50/60"
                           >
                             {t('account.deleteAccount')}
-                          </button>
+                          </a>
                         </div>
                       )}
                       </div>

@@ -1797,7 +1797,7 @@ const STRINGS = {
     hi: 'खाता हटाना स्थायी है। आपके ऑर्डर, वॉलेट बैलेंस और रिवॉर्ड टोकन भी चले जाएंगे।',
     te: 'ఖాతా తొలగింపు శాశ్వతం. మీ ఆర్డర్లు, వాలెట్ బ్యాలెన్స్ మరియు రివార్డ్ టోకెన్లు కూడా పోతాయి.',
   },
-  'account.deleteAccount': { en: 'Delete Account', hi: 'खाता हटाएँ', te: 'ఖాతా తొలగించండి' },
+  'account.deleteAccount': { en: 'Request account deletion', hi: 'खाता हटाने का अनुरोध करें', te: 'ఖాతా తొలగింపు కోసం అభ్యర్థించండి' },
 
   'list.harvested': { en: '{count} Harvested', hi: '{count} उपज', te: '{count} పంటలు' },
   'list.onlyLeft': { en: 'Only {count} left', hi: 'सिर्फ़ {count} बचे', te: 'కేవలం {count} మిగిలాయి' },
