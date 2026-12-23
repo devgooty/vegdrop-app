@@ -10,6 +10,7 @@
  */
 
 const crypto = require('crypto');
+const { parseReviewLogin } = require('./reviewLogin');
 
 // Under test, never read the developer's real .env — it holds live payment
 // credentials, and a test run must not be able to reach a payment provider.
@@ -63,6 +64,9 @@ const deployedMarker = DEPLOY_MARKERS.find((name) => process.env[name]);
  */
 const isDeployed = Boolean(deployedMarker);
 const requireRealServices = isProduction || isDeployed;
+
+/** Digits in a sign-in code. One constant, because the reviewer code (below) must match it. */
+const OTP_LENGTH = 6;
 
 const fatal = [];
 const ephemeral = [];
@@ -458,6 +462,23 @@ const startedAt = Date.now();
  */
 const scheduledOrdersLocked = process.env.SCHEDULED_ORDERS_UNLOCK !== '1';
 
+/**
+ * App-store reviewer sign-in: one number, one fixed code, nothing sent.
+ *
+ * Off unless BOTH variables are set. Allowed on a deployed host — that is the
+ * only place a store reviewer ever signs in — which is why it is kept this
+ * narrow: one customer account, flagged when created, unable to place orders,
+ * and never an account that already belonged to someone. The parsing and its
+ * boot-time refusals are in config/reviewLogin.js; the account half is
+ * services/reviewLogin.js.
+ */
+const reviewLogin = parseReviewLogin({
+  phone: process.env.REVIEW_LOGIN_PHONE,
+  code: process.env.REVIEW_LOGIN_CODE,
+  length: OTP_LENGTH,
+});
+fatal.push(...reviewLogin.errors);
+
 const razorpayKeyId = process.env.RAZORPAY_KEY_ID || '';
 const razorpayKeySecret = process.env.RAZORPAY_KEY_SECRET || '';
 const razorpayConfigured = Boolean(razorpayKeyId && razorpayKeySecret);
@@ -569,6 +590,11 @@ const config = Object.freeze({
   startedAt,
   devLoginEnabled,
   scheduledOrdersLocked,
+  reviewLogin: Object.freeze({
+    enabled: reviewLogin.enabled,
+    phone: reviewLogin.phone,
+    code: reviewLogin.code,
+  }),
 
   port: int('PORT', 5000),
   // Every deployed host here sits behind one proxy. Keyed on isProduction, a
@@ -595,7 +621,7 @@ const config = Object.freeze({
   // goes to the phone. Addressing it to an email would be a second way in.
   otp: Object.freeze({
     pepper: secret('OTP_PEPPER'),
-    length: 6,
+    length: OTP_LENGTH,
     ttlSeconds: int('OTP_TTL_SECONDS', 5 * 60),
     maxAttempts: int('OTP_MAX_ATTEMPTS', 5),
     resendCooldownSeconds: int('OTP_RESEND_COOLDOWN_SECONDS', 30),

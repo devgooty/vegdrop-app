@@ -47,9 +47,16 @@ function channelFor() {
 /**
  * Issue a challenge and dispatch the code.
  *
+ * `reviewCode` is for the app-store reviewer's number only (services/
+ * reviewLogin.js): the code is the configured one instead of a random one, and
+ * NOTHING is sent — the reviewer was handed the code in Play Console. Every
+ * other property of the challenge is unchanged: hashed with the challenge id,
+ * single use, attempt-capped, expiring, bound to the account. Callers outside
+ * that one branch of /auth/otp/start never pass it.
+ *
  * @returns {Promise<{ challengeId: string, channel: string, destination: string, expiresAt: Date, devCode?: string }>}
  */
-async function issueChallenge({ purpose, destination, user = null, payload = null }) {
+async function issueChallenge({ purpose, destination, user = null, payload = null, reviewCode = null }) {
   const normalized = String(destination).trim().toLowerCase();
   const channel = channelFor(normalized);
 
@@ -95,7 +102,7 @@ async function issueChallenge({ purpose, destination, user = null, payload = nul
   }
 
   const challengeId = crypto.randomUUID();
-  const code = generateCode(config.otp.length);
+  const code = reviewCode || generateCode(config.otp.length);
   const expiresAt = new Date(Date.now() + config.otp.ttlSeconds * 1000);
 
   // Persisted before dispatch so that `lastSentAt` arms the cooldown above and
@@ -122,19 +129,21 @@ async function issueChallenge({ purpose, destination, user = null, payload = nul
    * error on our side. Rolling the row back on failure restores both: the older
    * challenge stays live, and nothing is counted as sent.
    */
-  try {
-    await notify.sendOtp({
-      channel,
-      to: normalized,
-      code,
-      purpose,
-      ttlSeconds: config.otp.ttlSeconds,
-      role: user?.role,
-      name: user?.name,
-    });
-  } catch (err) {
-    await OtpChallenge.deleteOne({ _id: created._id }).catch(() => {});
-    throw err;
+  if (!reviewCode) {
+    try {
+      await notify.sendOtp({
+        channel,
+        to: normalized,
+        code,
+        purpose,
+        ttlSeconds: config.otp.ttlSeconds,
+        role: user?.role,
+        name: user?.name,
+      });
+    } catch (err) {
+      await OtpChallenge.deleteOne({ _id: created._id }).catch(() => {});
+      throw err;
+    }
   }
 
   // Exactly one live code per destination, purpose and (when known) account,

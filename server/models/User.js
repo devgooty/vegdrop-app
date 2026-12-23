@@ -108,6 +108,19 @@ const userSchema = new mongoose.Schema(
     phoneVerifiedAt: { type: Date, default: null },
 
     /**
+     * The app-store reviewer's account — see services/reviewLogin.js.
+     *
+     * Set only by the server, when it creates that account, and never by any
+     * request: every user-writable schema is `.strict()`, so a client sending
+     * this field is refused. It decides two things. The fixed review code signs
+     * in ONLY an account carrying it, so pointing REVIEW_LOGIN_PHONE at a real
+     * person's number cannot open their account. And `checkout.placeOrder`
+     * refuses it, so a reviewer, or anyone who learns the code, cannot send an
+     * order to a real shop or a rider to a door.
+     */
+    reviewAccount: { type: Boolean, default: undefined },
+
+    /**
      * Delivery-agent state. Only meaningful for `role: 'delivery'`.
      *
      * Dispatch picks the rider nearest the market, so a live position is not a

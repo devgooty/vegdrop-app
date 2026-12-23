@@ -325,6 +325,20 @@ Things that are easy to get wrong here:
   window can be billable — which would turn reverse OTP, whose whole point is
   costing nothing, into a paid flow.
 
+### The app-store reviewer's sign-in
+
+Google Play's reviewer cannot receive a code at an Indian number and cannot message our inbox from one, so a passwordless app stops them at the code box — and Play rejects an app whose login it cannot get past ("App access"). `REVIEW_LOGIN_PHONE` + `REVIEW_LOGIN_CODE` let **one** number sign in from the **customer** app with **one** fixed code, sending nothing. It rides the ordinary `/auth/lookup` → `/auth/otp/start` → `/auth/otp/verify` calls; only how the code is chosen differs (`reviewCode` in `services/otp.js`), so hashing, the attempt cap, single use and expiry are the already-tested path.
+
+It is a static credential on production, on purpose, and these are what keep it narrow (`services/reviewLogin.js`, pinned by `test/reviewLogin.test.js`):
+
+- **It only ever signs in an account it created**, marked `User.reviewAccount`. A number that already holds an unmarked customer account — a real person's, or a typo in the variable — gets an ordinary code sent to the real phone. Misconfiguration fails shut.
+- **`checkout.placeOrder` refuses a marked account** (`403 REVIEW_ACCOUNT`), so neither the reviewer nor anyone who learns the code can put an order in front of a real shop or send a rider. It is in `placeOrder`, not a route, because the basket, the cooking assistant and the schedule sweeper all pass through it.
+- **Customer app and `role: 'customer'` only.** The other apps never take the path, and a promoted review account is not what the bypass finds.
+- **The code is validated at boot** (`config/reviewLogin.js`): both variables or neither, six digits, and not a guessable shape. Its strength is its randomness; the per-number limiter and the five-attempt cap only bound guessing a code that is not on the first page of a list.
+- **The account is created on first lookup, not at boot**, because the customer app looks a number up first and an unknown one is sent to the registration form, which this does not cover.
+
+Turning it off is unsetting either variable; the marked account stays, and stays unable to order.
+
 ### Reverse OTP — proving a number by receiving a message
 
 The flow above proves someone can *receive* at a number. Reverse OTP proves they

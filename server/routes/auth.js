@@ -17,6 +17,7 @@ const otp = require('../services/otp');
 const notify = require('../services/notify');
 const tokens = require('../services/tokens');
 const reverseOtp = require('../services/reverseOtp');
+const reviewLogin = require('../services/reviewLogin');
 const {
   placeholderName,
   APP_ROLE_SCOPE,
@@ -180,6 +181,15 @@ router.post(
   }),
   async (req, res) => {
     const { identifier, app } = req.valid.body;
+
+    // The app-store reviewer's number "exists" from its first lookup, so the
+    // customer app routes it to sign-in rather than the registration form —
+    // see services/reviewLogin.js. Null (a real account holds the number)
+    // falls through to the ordinary answer.
+    if (reviewLogin.isReviewNumber(identifier, app) && (await reviewLogin.reviewAccount())) {
+      return res.json({ exists: true, type: 'phone' });
+    }
+
     const user = await findByIdentifier(identifier, app ? APP_ROLE_SCOPE[app] : undefined);
 
     /**
@@ -232,6 +242,36 @@ router.post(
   async (req, res) => {
     const { name, app } = req.valid.body;
     const identifier = req.valid.body.identifier ?? req.valid.body.phone;
+
+    /**
+     * The app-store reviewer: the configured code, and nothing sent.
+     *
+     * Ahead of every delivery decision below on purpose — reverse OTP standing
+     * in for outbound, a transport that cannot reach the number — because the
+     * reviewer can do neither: they cannot message our inbox from an Indian
+     * number, and nothing we send would reach them. `reverseAvailable: false`
+     * keeps the "verify by sending us a message" link off their screen.
+     *
+     * Only for an account services/reviewLogin.js created. When the number
+     * belongs to anyone else, this is skipped and they get a real code, sent
+     * to their real phone, exactly as if the variables were unset.
+     */
+    if (reviewLogin.isReviewNumber(identifier, app)) {
+      const account = await reviewLogin.reviewAccount();
+      if (account) {
+        const challenge = await otp.issueChallenge({
+          purpose: 'login',
+          destination: identifier,
+          user: account,
+          reviewCode: config.reviewLogin.code,
+        });
+        console.info('[auth] review sign-in code issued, nothing sent', { to: otp.maskDestination(identifier) });
+        return res.status(202).json({ ...challenge, next: 'verify', reverseAvailable: false });
+      }
+      console.warn(
+        '[auth] REVIEW_LOGIN_PHONE holds an account the review sign-in did not create; sending it an ordinary code instead.'
+      );
+    }
 
     const user = await findByIdentifier(identifier, app ? APP_ROLE_SCOPE[app] : undefined);
 
@@ -359,6 +399,9 @@ router.post(
 
       user.lastLoginAt = new Date();
       if (!user.phoneVerifiedAt) user.phoneVerifiedAt = new Date();
+
+      // A static code is in use; leave a line the owner can find in the logs.
+      if (user.reviewAccount) console.info('[auth] review account signed in');
 
       /**
        * Promote a number that was only ever pending.

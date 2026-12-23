@@ -46,6 +46,22 @@ const FREE_DELIVERY_THRESHOLD_PAISE = 30000; // ₹300
  * @returns {Promise<object>} the created Order document
  */
 async function placeOrder({ user, items, address, paymentMethod, marketId, shopId, lat, lng }) {
+  /**
+   * The app-store reviewer's account signs in with a fixed code (services/
+   * reviewLogin.js), so it must not be able to put an order in front of a real
+   * shop or send a real rider to a door — neither the reviewer, nor anyone
+   * else who learns that code. Here rather than in a route because every way
+   * an order is placed passes through this one function: the basket, the
+   * cooking assistant's confirm, and the schedule sweeper.
+   */
+  if (user?.reviewAccount) {
+    throw new ApiError(
+      403,
+      'This is a review account, so orders are switched off. Everything else works as normal.',
+      'REVIEW_ACCOUNT'
+    );
+  }
+
   if (marketId && shopId) {
     throw new ApiError(
       400,
