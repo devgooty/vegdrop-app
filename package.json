@@ -5,7 +5,7 @@
   "main": "index.js",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && vite build --config vite.demo.config.mjs",
     "start": "node server/index.js",
     "server": "node server/index.js",
     "server:dev": "node --watch server/index.js",

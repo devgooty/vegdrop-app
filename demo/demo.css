@@ -1,0 +1,19 @@
+:root {
+  --demo-inset: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px));
+  --vd-safe-top: calc(var(--demo-inset) + 34px);
+}
+.sample-bar {
+  background: #124231;
+  color: white;
+  font: 600 clamp(10px, 2.8vw, 13px)/1.25 system-ui, sans-serif;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  position: fixed;
+  inset: 0 0 auto 0;
+  padding-top: var(--demo-inset);
+  height: calc(var(--demo-inset) + 34px);
+  z-index: 2147483647;
+}
+.sample-bar a { color: white; text-decoration: underline; padding: 8px 4px; }

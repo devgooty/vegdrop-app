@@ -680,6 +680,15 @@ export default function LoginPage({ onLogin, onClose, appType = 'customer', stor
             {/* STEP 1 — the mobile number */}
             {step === STEP.IDENTIFIER && (
               <form onSubmit={handleContinue} className="si-step space-y-4">
+                {appType === 'customer' && (
+                  <a href="/demo/" className="flex items-center justify-between rounded-xl bg-[#EDF7EE] px-4 py-3 text-[#115837]">
+                    <span>
+                      <strong className="block text-sm">Try demo</strong>
+                      <span className="text-xs">Sample account · No real payments or deliveries</span>
+                    </span>
+                    <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  </a>
+                )}
                 <div>
                   <label htmlFor="identifier" className={labelClass}>
                     {t('login.identifier')}
