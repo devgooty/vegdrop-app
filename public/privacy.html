@@ -58,7 +58,7 @@ customer app and the shopkeeper and delivery partner apps.</p>
   </tr>
   <tr>
     <td>Name</td>
-    <td>Shown to the shopkeeper and delivery partner handling your order.</td>
+    <td>Used for your profile, checkout and delivery.</td>
   </tr>
   <tr>
     <td>Delivery addresses and location</td>
@@ -85,13 +85,36 @@ customer app and the shopkeeper and delivery partner apps.</p>
   </tr>
 </table>
 
+<h2>Maps and delivery</h2>
+<p>You can choose a delivery point manually or allow device location. We use the point
+to find nearby shops, check coverage and arrange delivery. Orders can include a saved
+pin and delivery address. Your assigned delivery partner receives the delivery details.
+You can remove the saved address on your device from Account.</p>
+<p>Map tiles, place searches and address lookups can send a map area, search terms,
+coordinates, address details and your IP address to OpenStreetMap services including
+Nominatim, Overpass, BigDataCloud, the postal lookup at api.postalpincode.in or
+Google Maps, depending on which service is used.</p>
+
+<h2>Voice search and cooking assistance</h2>
+<p>Voice input is optional. Android's speech service may process audio remotely.
+VegDrop receives text and may send it with your language, screen, product and basket
+context to our server to interpret a command. You can type instead.</p>
+<p>The cooking assistant uses recent messages and shopping details such as your market,
+delivery location and payment choice to suggest recipes and prepare an order.
+When AI processing is enabled, OpenAI may receive chat messages, voice transcripts,
+language, screen context, recipe preferences and order previews. Avoid entering
+passwords or payment credentials. Recent chat is kept in session storage. The server
+holds recipe context in memory and order previews expire after ten minutes.</p>
+
 <h2>Payments</h2>
+<p>For wallet top-ups, we send an account reference to Razorpay and may prefill
+your name, phone number and email address in checkout.</p>
 <p>Payments are processed by <strong>Razorpay</strong>. We never see or store your card
 number, UPI PIN, CVV or bank password — those go directly to Razorpay. We keep only a
 payment reference and the amount, so we can match a payment to an order.</p>
 
 <h2>WhatsApp and SMS</h2>
-<p>We use WhatsApp and SMS to send you a sign-in code, and to let you verify your number
+<p>Depending on availability, we use WhatsApp or SMS to send you a sign-in code, and to let you verify your number
 by sending us a code from your own phone. When you message us, we receive your phone
 number and the text of that message, and use it only to complete that verification.
 We do not send marketing messages, and we do not reply to messages you send to our
@@ -106,17 +129,18 @@ verification number.</p>
 <ul>
   <li>Bank account numbers are encrypted at rest and only ever shown to you masked to the last four digits.</li>
   <li>Sign-in codes are stored only as a one-way hash, never as readable text.</li>
-  <li>Your session token is held in memory in your browser, not in browser storage, so a malicious script on the page cannot read it.</li>
+  <li>The app keeps a short-lived access token in memory and a refresh token in an HTTP-only cookie. We record IP and browser or device information with the session for security checks.</li>
   <li>Shopkeepers see only what they need to fulfil your order. They do not get your contact details or your order history with other shops.</li>
 </ul>
 <p>No system is perfectly secure, and we do not claim otherwise.</p>
 
 <h2>Who else sees your data</h2>
-<p>We do not sell your personal data, and we do not share it for advertising. We share it only with:</p>
+<p>We do not sell your personal data, and we do not share it for advertising. Depending on the features you use, recipients include:</p>
 <ul>
   <li><strong>The shop and delivery partner handling your order</strong> — the minimum needed to prepare and deliver it.</li>
   <li><strong>Razorpay</strong> — to take payments and pay shopkeepers.</li>
-  <li><strong>Meta (WhatsApp)</strong> — to deliver and receive verification messages.</li>
+  <li><strong>Map, speech and assistant providers</strong> — for the optional services described above.</li>
+  <li><strong>Meta (WhatsApp) and SMS providers</strong> — to deliver and receive verification messages.</li>
   <li><strong>Our hosting and database providers</strong> — who store the data on our behalf.</li>
   <li><strong>Authorities</strong> — where the law requires it.</li>
 </ul>
@@ -131,6 +155,8 @@ minutes and are deleted automatically.</p>
 your account and its data. Some records — completed orders and payments — must be kept
 for legal and accounting reasons even after an account is closed. To make a request,
 email <a href="mailto:devgooty@gmail.com">devgooty@gmail.com</a>.</p>
+
+<p><a href="/data-deletion.html">Request account or data deletion</a></p>
 
 <h2>Children</h2>
 <p>VegDrop is not intended for children under 18, and we do not knowingly collect their data.</p>

@@ -748,10 +748,11 @@ const STRINGS = {
   // --- Location permission primer (LocationPrimer.jsx) -------------------------
   'primer.title': { en: 'Show shops near you?', hi: 'आपके पास की दुकानें दिखाएँ?', te: 'మీ దగ్గరి దుకాణాలు చూపించమా?' },
   'primer.body': {
-    en: 'We use your location only to show the shops and markets that can deliver to you. It is never shared with anyone else.',
-    hi: 'हम आपकी लोकेशन सिर्फ़ यह दिखाने के लिए इस्तेमाल करते हैं कि कौन सी दुकानें और बाज़ार आप तक डिलीवरी कर सकते हैं। यह किसी और के साथ कभी साझा नहीं की जाती।',
-    te: 'మీకు డెలివరీ చేయగల దుకాణాలు, మార్కెట్లను చూపడానికి మాత్రమే మేము మీ లొకేషన్ వాడతాం. ఇది వేరెవరితోనూ ఎప్పుడూ పంచుకోబడదు.',
+    en: 'VegDrop uses your location to find nearby shops. Map services may receive your coordinates. When you order, your delivery partner gets your delivery location.',
+    hi: 'VegDrop आपके आस-पास की दुकानें खोजने के लिए आपकी लोकेशन का इस्तेमाल करता है। मैप सेवाओं को आपकी लोकेशन मिल सकती है। ऑर्डर करने पर डिलीवरी पार्टनर को डिलीवरी की जगह बताई जाती है।',
+    te: 'దగ్గరలోని దుకాణాలను చూపడానికి VegDrop మీ లొకేషన్‌ను వాడుతుంది. మ్యాప్ సేవలకు మీ లొకేషన్ అందవచ్చు. మీరు ఆర్డర్ చేస్తే డెలివరీ భాగస్వామికి డెలివరీ స్థలం తెలుస్తుంది.',
   },
+  'account.privacyPolicy': { en: 'Privacy policy', hi: 'गोपनीयता नीति', te: 'గోప్యతా విధానం' },
   'primer.notNow': { en: 'Not now', hi: 'अभी नहीं', te: 'ఇప్పుడు వద్దు' },
   'primer.allow': { en: 'Allow location', hi: 'लोकेशन की अनुमति दें', te: 'లొకేషన్‌ను అనుమతించండి' },
 

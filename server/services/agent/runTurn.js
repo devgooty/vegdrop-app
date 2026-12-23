@@ -676,6 +676,7 @@ async function runOpenAiTurn(user, messages, context = {}) {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
+        store: false,
         model,
         temperature: 0.3,
         messages: openaiMessages,
@@ -686,7 +687,7 @@ async function runOpenAiTurn(user, messages, context = {}) {
 
     const body = await response.json().catch(() => ({}));
     if (!response.ok) {
-      console.error('[agent] openai error', response.status, body?.error);
+      console.error('[agent] openai error', response.status);
       throw new ApiError(502, 'The cooking assistant is busy. Please try again.', 'AGENT_PROVIDER_ERROR');
     }
 

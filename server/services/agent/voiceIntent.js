@@ -141,6 +141,7 @@ async function classifySpoken(utterance, { language = 'en', screen = null } = {}
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
+        store: false,
         model: config.agent.model,
         // Near-zero: this is a classification, and the same sentence twice
         // must not mean two different things to the cart.

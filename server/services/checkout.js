@@ -161,6 +161,7 @@ async function placeOrder({ user, items, address, paymentMethod, marketId, shopI
     marketPrices ? marketPrices.get(String(product._id)) : product.pricePaise;
 
   const order = await withTransaction(async (session) => {
+    await require('./customerPrivacy').guardDeliveryWrite(user._id, session);
     const lines = [];
     let subtotalPaise = 0;
     const decremented = [];

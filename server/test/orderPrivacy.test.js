@@ -281,3 +281,37 @@ test('a market stall sees no customer through /api/orders either', async () => {
   assert.equal(order.customerName, undefined, 'and still carries no customer');
   assert.equal(order.address, undefined);
 });
+
+test('customer erasure blocks pending orders, then removes delivery details and preserves totals', async () => {
+  const { customer, orderId, stored } = await placeShopOrder();
+  const staff = await authenticatedUser('developer');
+  const remove = () => api().delete('/api/users/' + stored._id).set(auth(staff.accessToken));
+  const before = await Order.findById(orderId);
+  const ScheduledOrder = require('../models/ScheduledOrder');
+  const schedule = await ScheduledOrder.create({
+    customer: stored._id, items: [{ product: before.items[0].product, quantity: 1 }],
+    address: ADDRESS, deliveryLocation: before.deliveryLocation, nextRunAt: new Date(), frequency: 'daily',
+  });
+  await remove().expect(409);
+  assert.equal((await User.findById(stored._id)).name, stored.name);
+  assert.equal((await ScheduledOrder.findById(schedule._id)).status, 'active');
+  await Order.updateOne({ _id: orderId }, { $set: { status: 'Delivered' } });
+  await remove().expect(204);
+  const after = await Order.findById(orderId).lean();
+  assert.equal(after.totalAmountPaise, before.totalAmountPaise);
+  assert.equal(after.customerName, 'Deleted customer');
+  assert.equal(after.phone, 'Removed');
+  assert.equal(after.address, 'Removed');
+  assert.equal(after.deliveryLocation, undefined);
+  const user = await User.findById(stored._id).lean();
+  assert.equal(user.status, 'deleted');
+  assert.equal(user.name, 'Deleted customer');
+  assert.equal(user.phone, undefined);
+  const cancelled = await ScheduledOrder.findById(schedule._id).lean();
+  assert.equal(cancelled.status, 'cancelled');
+  assert.equal(cancelled.address, 'Removed');
+  assert.equal(cancelled.deliveryLocation, undefined);
+  await api().get('/api/orders').set(auth(customer.accessToken)).expect(401);
+  await assert.rejects(require('../services/customerPrivacy').guardDeliveryWrite(stored._id, null),
+    err => err.code === 'ACCOUNT_INACTIVE');
+});

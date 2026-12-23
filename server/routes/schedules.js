@@ -162,7 +162,7 @@ router.post(
       throw new ApiError(400, 'Those days never come round. Pick different ones.', 'VALIDATION_ERROR');
     }
 
-    const schedule = await ScheduledOrder.create({
+    const details = {
       customer: req.user._id,
       market: marketId || null,
       items: items.map((i) => ({ product: i.productId, quantity: i.quantity })),
@@ -176,6 +176,11 @@ router.post(
       daysOfMonth,
       hour: hour ?? 8,
       nextRunAt,
+    };
+    const schedule = await require('../db/connect').withTransaction(async session => {
+      await require('../services/customerPrivacy').guardDeliveryWrite(req.user._id, session);
+      const [created] = await ScheduledOrder.create([details], { session });
+      return created;
     });
 
     return res.status(201).json({ data: asSchedule(schedule, await namesFor([schedule])) });

@@ -3537,6 +3537,9 @@ export default function App() {
                       {/* Support verifies ownership before an administrator deletes the account. */}
                       {activeAccountView === 'profile' && !isEditingProfile && (
                         <div className="max-w-sm mx-auto text-left pt-5 relative z-10">
+                          <a href="/privacy.html" className="block py-3 text-center text-sm font-semibold text-emerald-800 underline">
+                            {t('account.privacyPolicy')}
+                          </a>
                           <a
                             href="/data-deletion.html"
                             className="block w-full text-rose-600/80 hover:text-rose-700 text-xs sm:text-sm font-bold py-2 rounded-xl transition-colors cursor-pointer text-center hover:bg-rose-50/60"
@@ -3560,6 +3563,9 @@ export default function App() {
                       >
                         {t('account.goToSignIn')}
                       </button>
+                      <a href="/privacy.html" className="block py-3 text-center text-sm font-semibold text-emerald-800 underline">
+                        {t('account.privacyPolicy')}
+                      </a>
                     </div>
                   )}
                 </div>

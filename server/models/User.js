@@ -250,6 +250,8 @@ const userSchema = new mongoose.Schema(
      * (forced logout, role change, suspension).
      */
     tokenVersion: { type: Number, default: 0 },
+    // Serialize new delivery details with account deletion in Mongo transactions.
+    deliveryWriteVersion: { type: Number, default: 0 },
 
     lastLoginAt: { type: Date, default: null },
   },

@@ -103,7 +103,16 @@ function dropProposal(proposalId, userId) {
   if (row && row.userId === String(userId)) proposals.delete(String(proposalId));
 }
 
+function clearCustomer(userId) {
+  const key = String(userId);
+  sessions.delete(key);
+  for (const [id, row] of proposals) {
+    if (row.userId === key) proposals.delete(id);
+  }
+}
+
 module.exports = {
+  clearCustomer,
   getSession,
   saveProposal,
   takeProposal,

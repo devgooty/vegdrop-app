@@ -394,6 +394,12 @@ router.delete(
     const user = await User.findOne({ _id: targetId, status: { $ne: 'deleted' } });
     if (!user) throw new ApiError(404, 'User not found.', 'NOT_FOUND');
 
+    if (user.role === 'customer') {
+      await require('../services/customerPrivacy').removeCustomer(user._id);
+      console.warn('[audit] customer deleted', { actor: req.user._id.toHexString(), target: targetId });
+      return res.status(204).end();
+    }
+
     user.status = 'deleted';
     user.tokenVersion += 1;
     // Release the unique identifiers so the person can register again later.
