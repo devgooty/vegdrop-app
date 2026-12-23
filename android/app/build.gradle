@@ -1,5 +1,25 @@
 apply plugin: 'com.android.application'
 
+/*
+ * Release signing and version, supplied from outside the repository.
+ *
+ * The Play Store refuses a debug-signed build, and the key that signs an upload
+ * must never be committed — so nothing here names a key. The release workflow
+ * (.github/workflows/android-release.yml) writes the upload keystore from
+ * repository secrets into a temp file and points these variables at it. With
+ * VEGDROP_UPLOAD_STORE_FILE unset there is no `upload` config at all and the
+ * release build type is left unsigned, exactly as before; debug builds never
+ * read any of it.
+ *
+ * versionCode must rise with every upload for a package or Play rejects it, so
+ * the workflow passes -PvegdropVersionCode from its run number rather than
+ * relying on someone remembering to edit the line below. The defaults are only
+ * what a local build gets.
+ */
+def uploadStoreFile = System.getenv('VEGDROP_UPLOAD_STORE_FILE')
+def ciVersionCode = project.findProperty('vegdropVersionCode')
+def ciVersionName = project.findProperty('vegdropVersionName')
+
 android {
     namespace = "com.vegdrop.app"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -7,8 +27,8 @@ android {
         applicationId "com.vegdrop.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode ciVersionCode ? ciVersionCode.toString().toInteger() : 2
+        versionName ciVersionName ? ciVersionName.toString() : "1.1"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -42,8 +62,21 @@ android {
             applicationId "com.vegdrop.delivery"
         }
     }
+    signingConfigs {
+        if (uploadStoreFile) {
+            upload {
+                storeFile file(uploadStoreFile)
+                storePassword System.getenv('VEGDROP_UPLOAD_STORE_PASSWORD')
+                keyAlias System.getenv('VEGDROP_UPLOAD_KEY_ALIAS')
+                keyPassword System.getenv('VEGDROP_UPLOAD_KEY_PASSWORD')
+            }
+        }
+    }
     buildTypes {
         release {
+            if (uploadStoreFile) {
+                signingConfig signingConfigs.upload
+            }
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
